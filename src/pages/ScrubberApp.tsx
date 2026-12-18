@@ -222,6 +222,10 @@ export function ScrubberApp() {
   }
 
   async function handleFileSelect(file: File) {
+    if (!isPro) {
+      setLicenseModalOpen(true);
+      return;
+    }
     try {
       const parsed = await parseUploadedFile(file);
       applyPayload(parsed);
@@ -886,12 +890,16 @@ export function ScrubberApp() {
                 <div
                   onDragOver={(e) => {
                     e.preventDefault();
-                    setDragActive(true);
+                    if (isPro) setDragActive(true);
                   }}
                   onDragLeave={() => setDragActive(false)}
                   onDrop={(e) => {
                     e.preventDefault();
                     setDragActive(false);
+                    if (!isPro) {
+                      setLicenseModalOpen(true);
+                      return;
+                    }
                     const file = e.dataTransfer.files?.[0];
                     if (file) handleFileSelect(file);
                   }}
@@ -903,20 +911,30 @@ export function ScrubberApp() {
                 >
                   <Upload className="mx-auto h-6 w-6 text-[#57534E]" />
                   <h1 className="mt-4 text-[17px] font-semibold text-[#141413]">
-                    Drop a CSV, Excel, or text file here
+                    {isPro
+                      ? 'Drop a CSV, Excel, or text file here'
+                      : 'Try Redakt locally in your browser'}
                   </h1>
                   <p className="mt-1.5 text-[13.5px] text-[#57534E]">
-                    Processed locally in your browser memory. Nothing is uploaded.
+                    {isPro
+                      ? 'Processed locally in your browser memory. Nothing is uploaded.'
+                      : 'Use a sample dataset below or paste text to test. Activate a license to upload your own files.'}
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() =>
+                        isPro ? fileInputRef.current?.click() : setLicenseModalOpen(true)
+                      }
                       className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
                     >
-                      <FileSpreadsheet className="h-4 w-4" />
-                      Choose file
+                      {isPro ? (
+                        <FileSpreadsheet className="h-4 w-4" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
+                      {isPro ? 'Choose file' : 'Upload own file (Pro)'}
                     </button>
                     <button
                       type="button"

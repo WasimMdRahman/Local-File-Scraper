@@ -21,6 +21,24 @@ const STEPS = [
   },
 ];
 
+const ARCHITECTURE_POINTS = [
+  {
+    num: '01',
+    title: 'Zero-upload execution',
+    body: 'Open DevTools (F12) → Network tab, or disconnect your Wi-Fi completely before testing. Parsing, detection, and scrubbing run locally—0 bytes leave your browser.',
+  },
+  {
+    num: '02',
+    title: 'Ephemeral session memory',
+    body: 'Token maps live strictly in temporary tab memory and clear automatically when you close or refresh the page unless you manually download a local keyfile.',
+  },
+  {
+    num: '03',
+    title: 'Offline-capable PWA',
+    body: 'Install Redakt onto your desktop once. Every future launch opens straight into the local workspace with no server dependency or account login.',
+  },
+];
+
 const FAQS = [
   {
     q: 'Does this automatically make my files GDPR or HIPAA compliant?',
@@ -28,15 +46,19 @@ const FAQS = [
   },
   {
     q: 'How do I know my files are not being uploaded?',
-    a: 'Open your browser DevTools (F12) → Network tab, or disconnect your Wi-Fi completely before dropping a file. Parsing, detection, tokenization, and restoration all execute locally in browser memory.',
+    a: 'Open your browser DevTools (F12) → Network tab, or disconnect your Wi-Fi completely before testing. Parsing, detection, tokenization, and restoration all execute locally in browser memory.',
   },
   {
     q: 'How does the one-time license work without a subscription?',
-    a: 'After checkout you receive a license key by email. Paste it once inside the app to unlock Pro features permanently on your device, and install the app locally as an offline desktop PWA.',
+    a: 'After checkout you receive a license key by email. Paste it once inside the app to verify and unlock Pro features permanently on your device, and install the app locally as an offline desktop PWA.',
   },
   {
-    q: 'Why CSV, Excel, and text instead of PDFs?',
-    a: 'Structured tables and text can be scrubbed with 100% deterministic accuracy and reversed cleanly after AI analysis without breaking layouts. PDF support is on the roadmap once v1 customers ask for it.',
+    q: 'Can it handle large spreadsheets with 10,000+ rows?',
+    a: 'Yes. Redakt scrubs tens of thousands of rows locally inside your browser, previews the first 200 rows so the interface stays fast, and exports the complete scrubbed dataset on Copy or Download.',
+  },
+  {
+    q: 'What if it does not fit my workflow? Do you offer refunds?',
+    a: 'Yes. Every paid license includes a 14-day refund policy. Email us with your order receipt within 14 days for a full refund, and the associated license key will be deactivated.',
   },
 ];
 
@@ -143,8 +165,8 @@ export function LandingPage() {
 
         {/* Local-first proof */}
         <section id="privacy" className="border-t border-[#E7E5E4] py-20">
-          <div className="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-12 md:items-start">
-            <div className="md:col-span-6">
+          <div className="mx-auto max-w-5xl px-6">
+            <div className="max-w-xl">
               <p className="font-mono text-[12px] uppercase tracking-wider text-[#78716C]">
                 Architecture
               </p>
@@ -152,45 +174,23 @@ export function LandingPage() {
                 Don&apos;t trust a privacy policy. Verify it in 10 seconds.
               </h2>
               <p className="mt-4 text-[15px] leading-[1.65] text-[#57534E]">
-                Most online redactors upload your spreadsheet to their server, run a script, and
-                promise to delete it later. {SITE_CONFIG.name} has no file-processing backend at
-                all—it runs entirely in your browser tab and installs as an offline local app.
-              </p>
-              <p className="mt-3 text-[15px] leading-[1.65] text-[#57534E]">
-                Built for accountants, consultants, analysts, HR teams, and engineers who use AI
-                daily without risking client confidentiality.
+                Most online redactors upload your spreadsheet to their server and promise to delete
+                it later. {SITE_CONFIG.name} has no file-processing backend at all.
               </p>
             </div>
 
-            <div className="rounded-lg border border-[#E7E5E4] bg-white p-6 md:col-span-6">
-              <div className="border-b border-[#E7E5E4] pb-3 font-mono text-[12px] font-medium text-[#141413]">
-                How to verify zero-upload execution
-              </div>
-              <ol className="mt-4 space-y-3.5 text-[14px] leading-relaxed text-[#44403C]">
-                <li className="flex gap-3">
-                  <span className="font-mono text-[12px] text-[#78716C]">1.</span>
-                  <span>
-                    Open <span className="font-mono text-[13px] text-[#141413]">/app</span> in
-                    Chrome, Edge, or Brave.
+            <div className="mt-10 grid gap-8 border-t border-[#E7E5E4] pt-10 md:grid-cols-3">
+              {ARCHITECTURE_POINTS.map((point) => (
+                <div key={point.num}>
+                  <span className="font-mono text-[12px] font-medium text-[#78716C]">
+                    {point.num}
                   </span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="font-mono text-[12px] text-[#78716C]">2.</span>
-                  <span>
-                    Open DevTools (<span className="font-mono text-[12.5px]">F12</span>) →{' '}
-                    <strong className="font-medium text-[#141413]">Network</strong> tab, or switch
-                    off your Wi-Fi completely.
-                  </span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="font-mono text-[12px] text-[#78716C]">3.</span>
-                  <span>
-                    Drop a CSV or Excel workbook and scrub it. Confirm{' '}
-                    <span className="font-mono text-[12.5px] text-[#141413]">0 requests</span> are
-                    sent.
-                  </span>
-                </li>
-              </ol>
+                  <h3 className="mt-2 text-[15.5px] font-semibold tracking-[-0.01em] text-[#141413]">
+                    {point.title}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[#57534E]">{point.body}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -225,11 +225,11 @@ export function LandingPage() {
                   <ul className="mt-6 space-y-2.5 border-t border-[#E7E5E4] pt-5 text-[13.5px] text-[#44403C]">
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>Up to 25 rows (CSV / Excel)</span>
+                      <span>3 built-in sample CSVs (first 25 rows)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>Up to 2,000 characters (Text)</span>
+                      <span>Paste raw text up to 2,000 characters</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
@@ -374,9 +374,9 @@ export function LandingPage() {
               Straight answers
             </h2>
 
-            <div className="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2">
+            <div className="mt-8 max-w-2xl divide-y divide-[#E7E5E4] border-t border-[#E7E5E4]">
               {FAQS.map((item) => (
-                <div key={item.q}>
+                <div key={item.q} className="py-6">
                   <h3 className="text-[15px] font-semibold text-[#141413]">{item.q}</h3>
                   <p className="mt-2 text-[14px] leading-[1.65] text-[#57534E]">{item.a}</p>
                 </div>

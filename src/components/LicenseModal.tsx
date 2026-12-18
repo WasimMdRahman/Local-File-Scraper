@@ -204,9 +204,11 @@ export function LicenseModal({
                     </span>
                   </a>
                 </div>
-                <p className="mt-3 font-mono text-[11px] text-[#78716C]">
-                  Local test keys: REDAKT-SOLO-DEMO · REDAKT-TEAM-DEMO
-                </p>
+                {import.meta.env.DEV && (
+                  <p className="mt-3 font-mono text-[11px] text-[#78716C]">
+                    Dev test keys: REDAKT-SOLO-DEMO · REDAKT-TEAM-DEMO
+                  </p>
+                )}
               </div>
             </form>
           )}

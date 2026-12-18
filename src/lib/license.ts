@@ -50,54 +50,74 @@ export function isTeamOrAbove(tier: LicenseTier): boolean {
   return tier === 'team' || tier === 'company';
 }
 
-/**
- * Validates and activates a one-time license key.
- * Includes built-in demo keys so you can test Solo/Team locally before
- * connecting LemonSqueezy or Gumroad's license validation endpoint.
- */
-export async function activateLicenseKey(
-  rawKey: string
-): Promise<{ ok: true; license: LicenseState } | { ok: false; error: string }> {
-  const key = rawKey.trim().toUpperCase();
-  if (!key) {
-    return { ok: false, error: 'Enter a license key.' };
-  }
-
-  let resolvedTier: LicenseTier | null = null;
-
-  if (key === 'REDAKT-SOLO-DEMO') {
-    resolvedTier = 'solo';
-  } else if (key === 'REDAKT-TEAM-DEMO') {
-    resolvedTier = 'team';
-  } else if (key === 'REDAKT-COMPANY-DEMO') {
-    resolvedTier = 'company';
-  } else if (/^REDAKT-SOLO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
-    resolvedTier = 'solo';
-  } else if (/^REDAKT-TEAM-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
-    resolvedTier = 'team';
-  } else if (/^REDAKT-COMP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
-    resolvedTier = 'company';
-  }
-
-  if (!resolvedTier) {
-    return {
-      ok: false,
-      error:
-        'Invalid license key. To test Pro features locally, try REDAKT-SOLO-DEMO or REDAKT-TEAM-DEMO.',
-    };
-  }
-
+function saveLicense(tier: LicenseTier, key: string): LicenseState {
   const license: LicenseState = {
-    tier: resolvedTier,
+    tier,
     key,
     activatedAt: new Date().toISOString(),
   };
-
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(license));
   } catch {
     // continue even if storage is restricted
   }
+  return license;
+}
 
-  return { ok: true, license };
+/**
+ * Verifies a license key against the Cloudflare Pages Function (/api/verify-license).
+ * In local Vite dev mode (when /api/verify-license is not running), accepts
+ * REDAKT-SOLO-DEMO and REDAKT-TEAM-DEMO for local testing only.
+ */
+export async function activateLicenseKey(
+  rawKey: string
+): Promise<{ ok: true; license: LicenseState } | { ok: false; error: string }> {
+  const key = rawKey.trim();
+  if (!key) {
+    return { ok: false, error: 'Enter a license key.' };
+  }
+
+  // Local dev fallback keys (strictly disabled in production builds)
+  if (import.meta.env.DEV) {
+    const upper = key.toUpperCase();
+    if (upper === 'REDAKT-SOLO-DEMO') {
+      return { ok: true, license: saveLicense('solo', upper) };
+    }
+    if (upper === 'REDAKT-TEAM-DEMO') {
+      return { ok: true, license: saveLicense('team', upper) };
+    }
+    if (upper === 'REDAKT-COMPANY-DEMO') {
+      return { ok: true, license: saveLicense('company', upper) };
+    }
+  }
+
+  try {
+    const res = await fetch('/api/verify-license', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      tier?: LicenseTier;
+      key?: string;
+      error?: string;
+    };
+
+    if (!res.ok || !data.ok || !data.tier) {
+      return {
+        ok: false,
+        error: data.error || 'Invalid or expired license key.',
+      };
+    }
+
+    return { ok: true, license: saveLicense(data.tier, data.key || key) };
+  } catch {
+    return {
+      ok: false,
+      error:
+        'Could not reach the verification server. Connect to the internet once to activate your key.',
+    };
+  }
 }

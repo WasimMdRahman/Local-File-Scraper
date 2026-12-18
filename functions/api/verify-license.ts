@@ -1,0 +1,176 @@
+/**
+ * Cloudflare Pages Function: POST /api/verify-license
+ *
+ * Verifies a one-time license key against Dodo Payments or Polar.sh
+ * depending on which environment variables are configured in Cloudflare Pages:
+ *
+ * Option A — Dodo Payments:
+ *   DODO_API_KEY            (required — Bearer token from Dodo dashboard)
+ *   DODO_TEST_MODE          (optional — "true" to hit test.dodopayments.com)
+ *   DODO_SOLO_PRODUCT_ID    (optional — maps product_id to "solo")
+ *   DODO_TEAM_PRODUCT_ID    (optional — maps product_id to "team")
+ *   DODO_COMPANY_PRODUCT_ID (optional — maps product_id to "company")
+ *
+ * Option B — Polar.sh:
+ *   POLAR_ORGANIZATION_ID   (required — Organization ID from Polar dashboard)
+ *   POLAR_SOLO_BENEFIT_ID   (optional)
+ *   POLAR_TEAM_BENEFIT_ID   (optional)
+ *   POLAR_COMPANY_BENEFIT_ID(optional)
+ */
+
+interface Env {
+  DODO_API_KEY?: string;
+  DODO_TEST_MODE?: string;
+  DODO_SOLO_PRODUCT_ID?: string;
+  DODO_TEAM_PRODUCT_ID?: string;
+  DODO_COMPANY_PRODUCT_ID?: string;
+  POLAR_ORGANIZATION_ID?: string;
+  POLAR_SOLO_BENEFIT_ID?: string;
+  POLAR_TEAM_BENEFIT_ID?: string;
+  POLAR_COMPANY_BENEFIT_ID?: string;
+}
+
+type Tier = 'solo' | 'team' | 'company';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function resolveTierFromId(
+  id: string | undefined,
+  env: { solo?: string; team?: string; company?: string }
+): Tier {
+  if (id && env.company && id === env.company) return 'company';
+  if (id && env.team && id === env.team) return 'team';
+  return 'solo';
+}
+
+export const onRequestPost = async (context: {
+  request: Request;
+  env: Env;
+}): Promise<Response> => {
+  const { request, env } = context;
+
+  let key = '';
+  try {
+    const body = (await request.json()) as { key?: string };
+    key = typeof body.key === 'string' ? body.key.trim() : '';
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+  }
+
+  if (!key) {
+    return jsonResponse({ ok: false, error: 'License key is required.' }, 400);
+  }
+
+  // 1. Dodo Payments verification
+  if (env.DODO_API_KEY) {
+    const baseUrl =
+      env.DODO_TEST_MODE === 'true'
+        ? 'https://test.dodopayments.com'
+        : 'https://live.dodopayments.com';
+
+    try {
+      const res = await fetch(`${baseUrl}/licenses/activate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.DODO_API_KEY}`,
+        },
+        body: JSON.stringify({
+          license_key: key,
+          name: 'Redakt Local PWA',
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        id?: string;
+        product_id?: string;
+        status?: string;
+        message?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: data.message || data.error || 'License key could not be verified.',
+          },
+          400
+        );
+      }
+
+      const tier = resolveTierFromId(data.product_id, {
+        solo: env.DODO_SOLO_PRODUCT_ID,
+        team: env.DODO_TEAM_PRODUCT_ID,
+        company: env.DODO_COMPANY_PRODUCT_ID,
+      });
+
+      return jsonResponse({ ok: true, tier, key });
+    } catch {
+      return jsonResponse(
+        { ok: false, error: 'Unable to reach license server. Please try again.' },
+        502
+      );
+    }
+  }
+
+  // 2. Polar.sh verification
+  if (env.POLAR_ORGANIZATION_ID) {
+    try {
+      const res = await fetch('https://api.polar.sh/v1/customer-portal/license-keys/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key,
+          organization_id: env.POLAR_ORGANIZATION_ID,
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        status?: string;
+        benefit_id?: string;
+        detail?: string;
+      };
+
+      if (!res.ok || data.status !== 'granted') {
+        return jsonResponse(
+          {
+            ok: false,
+            error: data.detail || 'Invalid or revoked license key.',
+          },
+          400
+        );
+      }
+
+      const tier = resolveTierFromId(data.benefit_id, {
+        solo: env.POLAR_SOLO_BENEFIT_ID,
+        team: env.POLAR_TEAM_BENEFIT_ID,
+        company: env.POLAR_COMPANY_BENEFIT_ID,
+      });
+
+      return jsonResponse({ ok: true, tier, key });
+    } catch {
+      return jsonResponse(
+        { ok: false, error: 'Unable to reach license server. Please try again.' },
+        502
+      );
+    }
+  }
+
+  return jsonResponse(
+    {
+      ok: false,
+      error:
+        'License verification is not configured yet. Add DODO_API_KEY or POLAR_ORGANIZATION_ID in Cloudflare Pages environment variables.',
+    },
+    503
+  );
+};
