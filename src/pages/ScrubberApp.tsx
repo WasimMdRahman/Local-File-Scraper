@@ -128,8 +128,9 @@ export function ScrubberApp() {
   const [aiResponseInput, setAiResponseInput] = useState('');
   const [importedTokenMap, setImportedTokenMap] = useState<Record<string, string> | null>(null);
 
-  // Copy feedback
+  // Copy feedback & unsaved export tracking
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [hasExported, setHasExported] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rulesImportRef = useRef<HTMLInputElement>(null);
@@ -184,9 +185,27 @@ export function ScrubberApp() {
     }
   }, [customPatterns]);
 
+  useEffect(() => {
+    const hasUnsavedWork =
+      payload !== null &&
+      !hasExported &&
+      (payload.kind === 'table' || payload.content.trim().length > 0);
+
+    if (!hasUnsavedWork) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [payload, hasExported]);
+
   function applyPayload(next: ParsedPayload) {
     setErrorMsg(null);
     setPayload(next);
+    setHasExported(false);
     setImportedTokenMap(null);
     setTableView('scrubbed');
 
@@ -235,6 +254,9 @@ export function ScrubberApp() {
   }
 
   function triggerCopy(text: string, id: string) {
+    if (id === 'csv-copy' || id === 'text-copy') {
+      setHasExported(true);
+    }
     navigator.clipboard.writeText(text).then(() => {
       setCopiedId(id);
       setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1800);
@@ -496,7 +518,7 @@ export function ScrubberApp() {
               <span>2. Restore</span>
               {tokenCount > 0 && (
                 <span className="rounded bg-[#F4F4F2] px-1.5 font-mono text-[10.5px] text-[#57534E]">
-                  {tokenCount}
+                  {tokenCount.toLocaleString()}
                 </span>
               )}
             </button>
@@ -992,13 +1014,14 @@ export function ScrubberApp() {
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setHasExported(true);
                         downloadTextFile(
                           tableToCsvString(tableResult.headers, tableResult.scrubbedRows),
                           payload.fileName.replace(/\.(csv|xlsx|xls)$/i, '') + '_scrubbed.csv',
                           'text/csv;charset=utf-8'
-                        )
-                      }
+                        );
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -1007,15 +1030,18 @@ export function ScrubberApp() {
 
                     <button
                       type="button"
-                      onClick={() =>
-                        isPro
-                          ? exportXlsxFile(
-                              tableResult.headers,
-                              tableResult.scrubbedRows,
-                              payload.fileName
-                            )
-                          : setLicenseModalOpen(true)
-                      }
+                      onClick={() => {
+                        if (!isPro) {
+                          setLicenseModalOpen(true);
+                          return;
+                        }
+                        setHasExported(true);
+                        exportXlsxFile(
+                          tableResult.headers,
+                          tableResult.scrubbedRows,
+                          payload.fileName
+                        );
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
                     >
                       {!isPro && <Lock className="h-3 w-3 text-[#78716C]" />}
@@ -1208,12 +1234,13 @@ export function ScrubberApp() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setHasExported(true);
                         downloadTextFile(
                           textResult.scrubbedText,
                           payload.fileName.replace(/\.txt$/i, '') + '_scrubbed.txt'
-                        )
-                      }
+                        );
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -1253,12 +1280,13 @@ export function ScrubberApp() {
                     </div>
                     <textarea
                       value={payload.content}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setHasExported(false);
                         setPayload({
                           ...payload,
                           content: e.target.value,
-                        })
-                      }
+                        });
+                      }}
                       placeholder="Paste an email, invoice, support ticket, or contract snippet here…"
                       className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
                     />
