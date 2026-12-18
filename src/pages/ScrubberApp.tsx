@@ -1,0 +1,1149 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  KeyRound,
+  Lock,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { SITE_CONFIG } from '../config';
+import {
+  FREE_MAX_CHARS,
+  FREE_MAX_ROWS,
+  isProTier,
+  isTeamOrAbove,
+  loadLicense,
+  type LicenseState,
+} from '../lib/license';
+import {
+  DEFAULT_ENABLED_PATTERNS,
+  PATTERN_DEFINITIONS,
+  SAMPLE_CSV,
+  detectColumnSensitivity,
+  generateRedactionSummary,
+  restoreText,
+  scrubTable,
+  scrubText,
+  type CustomRule,
+  type PatternId,
+  type RedactionMode,
+} from '../lib/scrubber';
+import {
+  downloadTextFile,
+  exportXlsxFile,
+  parseCsvString,
+  parseUploadedFile,
+  tableToCsvString,
+  type ParsedPayload,
+} from '../lib/fileParser';
+import { LicenseModal } from '../components/LicenseModal';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+type WorkspaceTab = 'scrub' | 'restore';
+type TableViewMode = 'scrubbed' | 'original';
+
+const RULES_STORAGE_KEY = 'redakt_custom_rules_v1';
+
+function loadSavedRules(): CustomRule[] {
+  try {
+    const raw = localStorage.getItem(RULES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+export function ScrubberApp() {
+  const [searchParams] = useSearchParams();
+  const [license, setLicense] = useState<LicenseState>(() => loadLicense());
+  const [licenseModalOpen, setLicenseModalOpen] = useState(
+    () => searchParams.get('upgrade') !== null
+  );
+
+  // Offline & PWA install state
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  // Workspace tabs
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('scrub');
+  const [payload, setPayload] = useState<ParsedPayload | null>(null);
+  const [tableView, setTableView] = useState<TableViewMode>('scrubbed');
+  const [dragActive, setDragActive] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Scrubbing settings
+  const [mode, setMode] = useState<RedactionMode>('token');
+  const [enabledPatterns, setEnabledPatterns] = useState<Record<PatternId, boolean>>(
+    DEFAULT_ENABLED_PATTERNS
+  );
+  const [maskedColumns, setMaskedColumns] = useState<Record<number, boolean>>({});
+  const [columnPrefixes, setColumnPrefixes] = useState<Record<number, string>>({});
+
+  // Custom rules
+  const [customRules, setCustomRules] = useState<CustomRule[]>(() => loadSavedRules());
+  const [newRuleTerm, setNewRuleTerm] = useState('');
+  const [newRuleLabel, setNewRuleLabel] = useState('ORG');
+
+  // Restore tab state
+  const [aiResponseInput, setAiResponseInput] = useState('');
+  const [importedTokenMap, setImportedTokenMap] = useState<Record<string, string> | null>(null);
+
+  // Copy feedback
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const rulesImportRef = useRef<HTMLInputElement>(null);
+  const mapImportRef = useRef<HTMLInputElement>(null);
+
+  const isPro = isProTier(license.tier);
+  const isTeam = isTeamOrAbove(license.tier);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsInstalled(true);
+    }
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(customRules));
+    } catch {
+      // ignore
+    }
+  }, [customRules]);
+
+  function applyPayload(next: ParsedPayload) {
+    setErrorMsg(null);
+    setPayload(next);
+    setImportedTokenMap(null);
+    setTableView('scrubbed');
+
+    if (next.kind === 'table') {
+      const nextMasked: Record<number, boolean> = {};
+      const nextPrefixes: Record<number, string> = {};
+      next.headers.forEach((header, idx) => {
+        const detection = detectColumnSensitivity(header);
+        nextMasked[idx] = detection.flagged;
+        nextPrefixes[idx] = detection.prefix;
+      });
+      setMaskedColumns(nextMasked);
+      setColumnPrefixes(nextPrefixes);
+    }
+  }
+
+  async function handleFileSelect(file: File) {
+    try {
+      const parsed = await parseUploadedFile(file);
+      applyPayload(parsed);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not parse file.');
+    }
+  }
+
+  function handleLoadSample() {
+    const parsed = parseCsvString(SAMPLE_CSV, 'q4_client_invoices.csv');
+    applyPayload(parsed);
+  }
+
+  function handleStartPlainText() {
+    applyPayload({
+      kind: 'text',
+      fileName: 'pasted_notes.txt',
+      content: '',
+    });
+  }
+
+  async function handleInstallClick() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  }
+
+  function triggerCopy(text: string, id: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1800);
+    });
+  }
+
+  function handleAddCustomRule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isPro) {
+      setLicenseModalOpen(true);
+      return;
+    }
+    const trimmed = newRuleTerm.trim();
+    if (!trimmed) return;
+    const next: CustomRule = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      term: trimmed,
+      label: newRuleLabel.trim().toUpperCase() || 'CUSTOM',
+    };
+    setCustomRules((prev) => [...prev, next]);
+    setNewRuleTerm('');
+  }
+
+  function handleExportRules() {
+    if (!isTeam) {
+      setLicenseModalOpen(true);
+      return;
+    }
+    downloadTextFile(
+      JSON.stringify(customRules, null, 2),
+      'redakt_rules_preset.json',
+      'application/json'
+    );
+  }
+
+  async function handleImportRules(file: File) {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed)) throw new Error('Invalid rules file.');
+      const valid: CustomRule[] = parsed
+        .filter((item) => item && typeof item.term === 'string')
+        .map((item, i) => ({
+          id: String(item.id ?? `${Date.now()}-${i}`),
+          term: String(item.term),
+          label: String(item.label ?? 'CUSTOM').toUpperCase(),
+        }));
+      setCustomRules(valid);
+    } catch {
+      setErrorMsg('Could not import rules JSON file.');
+    }
+  }
+
+  async function handleImportTokenMap(file: File) {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid session map file.');
+      }
+      setImportedTokenMap(parsed as Record<string, string>);
+      setErrorMsg(null);
+    } catch {
+      setErrorMsg('Could not read session keyfile JSON.');
+    }
+  }
+
+  // Compute live scrub output
+  const effectiveRules = isPro ? customRules : [];
+
+  const tableResult = useMemo(() => {
+    if (!payload || payload.kind !== 'table') return null;
+    return scrubTable({
+      headers: payload.headers,
+      rows: payload.rows,
+      maskedColumns,
+      columnPrefixes,
+      enabledPatterns,
+      customRules: effectiveRules,
+      mode,
+      maxRows: isPro ? undefined : FREE_MAX_ROWS,
+    });
+  }, [payload, maskedColumns, columnPrefixes, enabledPatterns, effectiveRules, mode, isPro]);
+
+  const textResult = useMemo(() => {
+    if (!payload || payload.kind !== 'text') return null;
+    return scrubText({
+      text: payload.content,
+      enabledPatterns,
+      customRules: effectiveRules,
+      mode,
+      maxChars: isPro ? undefined : FREE_MAX_CHARS,
+    });
+  }, [payload, enabledPatterns, effectiveRules, mode, isPro]);
+
+  const activeTokenMap = useMemo(() => {
+    if (importedTokenMap) return importedTokenMap;
+    if (tableResult) return tableResult.tokenMap;
+    if (textResult) return textResult.tokenMap;
+    return {};
+  }, [importedTokenMap, tableResult, textResult]);
+
+  const tokenCount = Object.keys(activeTokenMap).length;
+
+  const restoreResult = useMemo(
+    () => restoreText(aiResponseInput, activeTokenMap),
+    [aiResponseInput, activeTokenMap]
+  );
+
+  function handleDownloadSummary() {
+    if (!isTeam) {
+      setLicenseModalOpen(true);
+      return;
+    }
+    if (tableResult && payload?.kind === 'table') {
+      const summary = generateRedactionSummary({
+        fileName: payload.fileName,
+        mode,
+        totalItems: tableResult.stats.totalRows,
+        processedItems: tableResult.stats.processedRows,
+        itemUnit: 'rows',
+        countsByType: tableResult.stats.countsByType,
+      });
+      downloadTextFile(summary, 'redakt_summary_log.txt');
+    } else if (textResult && payload?.kind === 'text') {
+      const summary = generateRedactionSummary({
+        fileName: payload.fileName,
+        mode,
+        totalItems: textResult.stats.totalChars,
+        processedItems: textResult.stats.processedChars,
+        itemUnit: 'characters',
+        countsByType: textResult.stats.countsByType,
+      });
+      downloadTextFile(summary, 'redakt_summary_log.txt');
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#141413]">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
+              <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#141413] font-mono text-[11px] font-medium text-[#FAFAF9]">
+                R/
+              </span>
+              <span>{SITE_CONFIG.name}</span>
+            </Link>
+            <span className="hidden h-4 w-px bg-[#E7E5E4] sm:inline-block" />
+            <span className="hidden items-center gap-1.5 font-mono text-[11.5px] text-[#78716C] sm:inline-flex">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`}
+              />
+              {isOnline ? 'Local · 0 B uploaded' : 'Offline mode active'}
+            </span>
+          </div>
+
+          {/* Center Tabs */}
+          <div
+            className="inline-flex rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-0.5 text-[12.5px]"
+            role="tablist"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'scrub'}
+              onClick={() => setActiveTab('scrub')}
+              className={`cursor-pointer rounded px-3 py-1 font-medium transition-colors ${
+                activeTab === 'scrub'
+                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[#57534E] hover:text-[#141413]'
+              }`}
+            >
+              1. Scrub
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'restore'}
+              onClick={() => setActiveTab('restore')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1 font-medium transition-colors ${
+                activeTab === 'restore'
+                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[#57534E] hover:text-[#141413]'
+              }`}
+            >
+              <span>2. Restore</span>
+              {tokenCount > 0 && (
+                <span className="rounded bg-[#F4F4F2] px-1.5 font-mono text-[10.5px] text-[#57534E]">
+                  {tokenCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
+            {installPrompt && !isInstalled && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="hidden cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E] sm:inline-flex"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Install App
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setLicenseModalOpen(true)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                isPro
+                  ? 'border border-[#E7E5E4] bg-[#FAFAF9] text-[#141413] hover:border-[#A8A29E]'
+                  : 'bg-[#141413] text-[#FAFAF9] hover:bg-[#292524]'
+              }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="capitalize">{isPro ? `${license.tier}` : 'Unlock Pro'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {errorMsg && (
+        <div className="border-b border-[#FECACA] bg-[#FEF2F2] px-4 py-2 text-center text-[13px] text-[#991B1B]">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Main Content */}
+      {activeTab === 'scrub' ? (
+        <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 lg:grid-cols-[270px_1fr]">
+          {/* Left Settings Sidebar */}
+          <aside className="border-b border-[#E7E5E4] bg-white p-5 lg:border-b-0 lg:border-r">
+            {/* Mode */}
+            <div>
+              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                Replacement mode
+              </div>
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-1 text-[12.5px]">
+                <button
+                  type="button"
+                  onClick={() => setMode('token')}
+                  className={`cursor-pointer rounded py-1.5 font-medium transition-colors ${
+                    mode === 'token'
+                      ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#57534E] hover:text-[#141413]'
+                  }`}
+                >
+                  Tokens
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('redact')}
+                  className={`cursor-pointer rounded py-1.5 font-medium transition-colors ${
+                    mode === 'redact'
+                      ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#57534E] hover:text-[#141413]'
+                  }`}
+                >
+                  Redact
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#78716C]">
+                {mode === 'token'
+                  ? 'Replaces with [ORG_1], [EMAIL_1] so you can restore AI output.'
+                  : 'Replaces permanently with [REDACTED].'}
+              </p>
+            </div>
+
+            {/* Pattern Detectors */}
+            <div className="mt-6 border-t border-[#E7E5E4] pt-5">
+              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                Auto-detect patterns
+              </div>
+              <div className="mt-3 space-y-2">
+                {PATTERN_DEFINITIONS.map((def) => (
+                  <label
+                    key={def.id}
+                    className="flex cursor-pointer items-center justify-between text-[13px] text-[#44403C]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={enabledPatterns[def.id]}
+                        onChange={(e) =>
+                          setEnabledPatterns((prev) => ({
+                            ...prev,
+                            [def.id]: e.target.checked,
+                          }))
+                        }
+                        className="h-3.5 w-3.5 accent-[#141413]"
+                      />
+                      <span>{def.label}</span>
+                    </span>
+                    <span className="font-mono text-[11px] text-[#A8A29E]">[{def.prefix}]</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom Terms */}
+            <div className="mt-6 border-t border-[#E7E5E4] pt-5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                  Custom words
+                </span>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#78716C]">
+                    <Lock className="h-3 w-3" /> Pro
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleAddCustomRule} className="mt-2.5 space-y-2">
+                <input
+                  type="text"
+                  value={newRuleTerm}
+                  onChange={(e) => setNewRuleTerm(e.target.value)}
+                  placeholder="Client or project name…"
+                  className="w-full rounded-md border border-[#D6D3D1] bg-[#FAFAF9] px-2.5 py-1.5 text-[12.5px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:bg-white focus:outline-none"
+                />
+                <div className="flex gap-1.5">
+                  <select
+                    value={newRuleLabel}
+                    onChange={(e) => setNewRuleLabel(e.target.value)}
+                    className="rounded-md border border-[#D6D3D1] bg-white px-2 py-1.5 font-mono text-[11.5px] text-[#44403C] focus:border-[#141413] focus:outline-none"
+                  >
+                    <option value="ORG">ORG</option>
+                    <option value="CLIENT">CLIENT</option>
+                    <option value="PERSON">PERSON</option>
+                    <option value="PROJECT">PROJECT</option>
+                    <option value="CUSTOM">CUSTOM</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#141413]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add rule
+                  </button>
+                </div>
+              </form>
+
+              {customRules.length > 0 && (
+                <ul className="mt-3 space-y-1.5">
+                  {customRules.map((rule) => (
+                    <li
+                      key={rule.id}
+                      className="flex items-center justify-between rounded border border-[#E7E5E4] bg-[#FAFAF9] px-2.5 py-1.5 text-[12px]"
+                    >
+                      <span className="truncate text-[#141413]">{rule.term}</span>
+                      <span className="ml-2 flex shrink-0 items-center gap-2">
+                        <span className="font-mono text-[10.5px] text-[#78716C]">
+                          [{rule.label}]
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomRules((prev) => prev.filter((r) => r.id !== rule.id))
+                          }
+                          className="cursor-pointer text-[#A8A29E] hover:text-[#141413]"
+                          aria-label={`Remove ${rule.term}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {/* Team Preset Import/Export */}
+              <div className="mt-3 flex items-center gap-2 text-[11.5px]">
+                <button
+                  type="button"
+                  onClick={handleExportRules}
+                  className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                >
+                  Export rules
+                </button>
+                <span className="text-[#D6D3D1]">·</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    isTeam ? rulesImportRef.current?.click() : setLicenseModalOpen(true)
+                  }
+                  className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                >
+                  Import rules
+                </button>
+                <input
+                  ref={rulesImportRef}
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleImportRules(f);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Workspace Area */}
+          <section className="flex flex-col p-5 sm:p-6">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.tsv,.xlsx,.xls,.txt,.json,.md"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileSelect(file);
+                e.target.value = '';
+              }}
+            />
+
+            {!payload ? (
+              /* Empty Dropzone */
+              <div className="flex flex-1 flex-col items-center justify-center py-10">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragActive(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleFileSelect(file);
+                  }}
+                  className={`w-full max-w-xl rounded-lg border border-dashed p-10 text-center transition-colors ${
+                    dragActive
+                      ? 'border-[#141413] bg-white'
+                      : 'border-[#D6D3D1] bg-white hover:border-[#A8A29E]'
+                  }`}
+                >
+                  <Upload className="mx-auto h-6 w-6 text-[#57534E]" />
+                  <h1 className="mt-4 text-[17px] font-semibold text-[#141413]">
+                    Drop a CSV, Excel, or text file here
+                  </h1>
+                  <p className="mt-1.5 text-[13.5px] text-[#57534E]">
+                    Processed locally in your browser memory. Nothing is uploaded.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                    >
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Choose file
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStartPlainText}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#D6D3D1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                    >
+                      <FileText className="h-4 w-4" />
+                      Paste raw text
+                    </button>
+                  </div>
+
+                  <div className="mt-6 border-t border-[#F0EFEA] pt-4">
+                    <button
+                      type="button"
+                      onClick={handleLoadSample}
+                      className="cursor-pointer font-mono text-[12px] text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                    >
+                      Or load sample client CSV (5 rows)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : payload.kind === 'table' && tableResult ? (
+              /* Table Scrubber View */
+              <div className="flex flex-1 flex-col space-y-4">
+                {/* Action Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-[13px] font-medium text-[#141413]">
+                      {payload.fileName}
+                    </span>
+                    <span className="text-[#D6D3D1]">·</span>
+                    <span className="font-mono text-[12px] text-[#78716C]">
+                      {tableResult.stats.processedRows}
+                      {tableResult.stats.truncated ? ` / ${tableResult.stats.totalRows}` : ''} rows
+                    </span>
+                    <span className="text-[#D6D3D1]">·</span>
+                    <span className="font-mono text-[12px] text-[#57534E]">
+                      {tableResult.stats.cellsScrubbed} cells scrubbed
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-0.5 text-[12px]">
+                      <button
+                        type="button"
+                        onClick={() => setTableView('scrubbed')}
+                        className={`cursor-pointer rounded px-2.5 py-1 font-medium ${
+                          tableView === 'scrubbed'
+                            ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                            : 'text-[#57534E]'
+                        }`}
+                      >
+                        Scrubbed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTableView('original')}
+                        className={`cursor-pointer rounded px-2.5 py-1 font-medium ${
+                          tableView === 'original'
+                            ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                            : 'text-[#57534E]'
+                        }`}
+                      >
+                        Original
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerCopy(
+                          tableToCsvString(tableResult.headers, tableResult.scrubbedRows),
+                          'csv-copy'
+                        )
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#141413] px-3 py-1.5 text-[12.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                    >
+                      {copiedId === 'csv-copy' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" /> Copied CSV
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copy CSV
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadTextFile(
+                          tableToCsvString(tableResult.headers, tableResult.scrubbedRows),
+                          payload.fileName.replace(/\.(csv|xlsx|xls)$/i, '') + '_scrubbed.csv',
+                          'text/csv;charset=utf-8'
+                        )
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      .csv
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isPro
+                          ? exportXlsxFile(
+                              tableResult.headers,
+                              tableResult.scrubbedRows,
+                              payload.fileName
+                            )
+                          : setLicenseModalOpen(true)
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                    >
+                      {!isPro && <Lock className="h-3 w-3 text-[#78716C]" />}
+                      .xlsx
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPayload(null)}
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#78716C] hover:text-[#141413]"
+                      title="Clear file"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Free Tier Truncation Notice */}
+                {tableResult.stats.truncated && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E7E5E4] bg-white px-4 py-2.5 text-[13px]">
+                    <span className="text-[#44403C]">
+                      Free tier scrubbed the first <strong>{FREE_MAX_ROWS}</strong> of{' '}
+                      <strong>{tableResult.stats.totalRows}</strong> rows.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLicenseModalOpen(true)}
+                      className="cursor-pointer font-medium text-[#141413] underline underline-offset-4"
+                    >
+                      Unlock unlimited rows ({SITE_CONFIG.pricing.solo.price} once)
+                    </button>
+                  </div>
+                )}
+
+                {/* Column Toggle Strip */}
+                <div className="rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#78716C]">
+                      Click columns to mask / unmask
+                    </span>
+                    <div className="flex items-center gap-3 text-[12px]">
+                      {tokenCount > 0 && mode === 'token' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            downloadTextFile(
+                              JSON.stringify(activeTokenMap, null, 2),
+                              'redakt_session_key.json',
+                              'application/json'
+                            )
+                          }
+                          className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                        >
+                          Save keyfile (.json)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleDownloadSummary}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                      >
+                        {!isTeam && <Lock className="h-3 w-3" />}
+                        Summary log
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {payload.headers.map((header, idx) => {
+                      const masked = !!maskedColumns[idx];
+                      return (
+                        <button
+                          key={`${header}-${idx}`}
+                          type="button"
+                          onClick={() =>
+                            setMaskedColumns((prev) => ({
+                              ...prev,
+                              [idx]: !prev[idx],
+                            }))
+                          }
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[12px] transition-colors ${
+                            masked
+                              ? 'border-[#141413] bg-[#141413] text-[#FAFAF9]'
+                              : 'border-[#E7E5E4] bg-[#FAFAF9] text-[#57534E] hover:border-[#A8A29E]'
+                          }`}
+                        >
+                          <span>{header}</span>
+                          {masked && (
+                            <span className="text-[10.5px] opacity-75">
+                              → [{columnPrefixes[idx] || 'DATA'}]
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Data Table */}
+                <div className="flex-1 overflow-hidden rounded-lg border border-[#E7E5E4] bg-white">
+                  <div className="max-h-[480px] overflow-auto">
+                    <table className="w-full border-collapse text-left text-[12.5px]">
+                      <thead className="sticky top-0 z-10 border-b border-[#E7E5E4] bg-[#FAFAF9]">
+                        <tr>
+                          <th className="w-10 px-3 py-2 font-mono text-[11px] font-medium text-[#A8A29E]">
+                            #
+                          </th>
+                          {tableResult.headers.map((header, idx) => (
+                            <th
+                              key={`${header}-${idx}`}
+                              className="whitespace-nowrap px-3.5 py-2 font-mono text-[11.5px] font-medium text-[#57534E]"
+                            >
+                              {header}
+                              {maskedColumns[idx] && tableView === 'scrubbed' && (
+                                <span className="ml-1.5 text-[#141413]">· masked</span>
+                              )}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F0EFEA] font-mono">
+                        {(tableView === 'scrubbed'
+                          ? tableResult.scrubbedRows
+                          : payload.rows.slice(0, tableResult.stats.processedRows)
+                        ).map((row, rIdx) => (
+                          <tr key={rIdx} className="hover:bg-[#FAFAF9]">
+                            <td className="px-3 py-2 text-[11px] text-[#A8A29E]">{rIdx + 1}</td>
+                            {row.map((cell, cIdx) => {
+                              const isToken =
+                                tableView === 'scrubbed' &&
+                                /^\[[A-Z0-9_]+\]$/.test(cell.trim());
+                              return (
+                                <td key={cIdx} className="whitespace-nowrap px-3.5 py-2">
+                                  {isToken ? (
+                                    <span className="rounded border border-[#D6D3D1] bg-[#F4F4F2] px-1.5 py-0.5 text-[#141413]">
+                                      {cell}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#44403C]">{cell}</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            ) : payload.kind === 'text' && textResult ? (
+              /* Plain Text Scrubber View */
+              <div className="flex flex-1 flex-col space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-[13px] font-medium text-[#141413]">
+                      {payload.fileName}
+                    </span>
+                    <span className="text-[#D6D3D1]">·</span>
+                    <span className="font-mono text-[12px] text-[#57534E]">
+                      {textResult.stats.replacementsCount} fields scrubbed
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => triggerCopy(textResult.scrubbedText, 'text-copy')}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#141413] px-3 py-1.5 text-[12.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                    >
+                      {copiedId === 'text-copy' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copy Clean Text
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadTextFile(
+                          textResult.scrubbedText,
+                          payload.fileName.replace(/\.txt$/i, '') + '_scrubbed.txt'
+                        )
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      .txt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPayload(null)}
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#78716C] hover:text-[#141413]"
+                      title="Back to upload"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {textResult.stats.truncated && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E7E5E4] bg-white px-4 py-2.5 text-[13px]">
+                    <span className="text-[#44403C]">
+                      Free tier scrubbed the first <strong>{FREE_MAX_CHARS}</strong> of{' '}
+                      <strong>{textResult.stats.totalChars}</strong> characters.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLicenseModalOpen(true)}
+                      className="cursor-pointer font-medium text-[#141413] underline underline-offset-4"
+                    >
+                      Unlock unlimited text ({SITE_CONFIG.pricing.solo.price} once)
+                    </button>
+                  </div>
+                )}
+
+                <div className="grid flex-1 gap-4 md:grid-cols-2">
+                  <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
+                    <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+                      Original input
+                    </div>
+                    <textarea
+                      value={payload.content}
+                      onChange={(e) =>
+                        setPayload({
+                          ...payload,
+                          content: e.target.value,
+                        })
+                      }
+                      placeholder="Paste an email, invoice, support ticket, or contract snippet here…"
+                      className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
+                    <div className="flex items-center justify-between border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+                      <span>Scrubbed output (safe for AI)</span>
+                      <span>{tokenCount} tokens</span>
+                    </div>
+                    <textarea
+                      readOnly
+                      value={textResult.scrubbedText}
+                      placeholder="Scrubbed output will appear here live…"
+                      className="min-h-[340px] flex-1 resize-none bg-[#FAFAF9]/60 p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        </div>
+      ) : (
+        /* Tab 2: Restore AI Output */
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-[20px] font-semibold tracking-tight text-[#141413]">
+                Restore AI Output
+              </h1>
+              <p className="mt-1 text-[13.5px] text-[#57534E]">
+                Paste the response from ChatGPT or Claude containing tokens like{' '}
+                <span className="font-mono text-[12.5px] text-[#141413]">[ORG_1]</span> or{' '}
+                <span className="font-mono text-[12.5px] text-[#141413]">[EMAIL_1]</span> to swap
+                original values back locally.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[12px] text-[#78716C]">
+                {tokenCount} active tokens
+              </span>
+              <button
+                type="button"
+                onClick={() => mapImportRef.current?.click()}
+                className="cursor-pointer rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+              >
+                Load keyfile (.json)
+              </button>
+              <input
+                ref={mapImportRef}
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleImportTokenMap(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          </div>
+
+          {!isPro ? (
+            <div className="mt-8 rounded-lg border border-[#E7E5E4] bg-white p-8 text-center">
+              <Lock className="mx-auto h-5 w-5 text-[#57534E]" />
+              <h2 className="mt-3 text-[16px] font-semibold text-[#141413]">
+                1-Click AI Restoration is a Pro feature
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[#57534E]">
+                Unlock unlimited scrubbing, Excel export, custom word rules, and local AI response
+                restoration with a one-time license key.
+              </p>
+              <button
+                type="button"
+                onClick={() => setLicenseModalOpen(true)}
+                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+              >
+                Activate License Key
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 grid flex-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
+                <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+                  Paste AI response (tokenized)
+                </div>
+                <textarea
+                  value={aiResponseInput}
+                  onChange={(e) => setAiResponseInput(e.target.value)}
+                  placeholder="Example: Follow up with [ORG_1] at [EMAIL_1] regarding account [ACCT_1]…"
+                  className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
+                <div className="flex items-center justify-between border-b border-[#E7E5E4] px-4 py-2.5">
+                  <span className="font-mono text-[11.5px] text-[#78716C]">
+                    Restored locally · {restoreResult.matchedCount} tokens matched
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!restoreResult.restoredText}
+                    onClick={() => triggerCopy(restoreResult.restoredText, 'restore-copy')}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#141413] px-2.5 py-1 text-[12px] font-medium text-[#FAFAF9] hover:bg-[#292524] disabled:opacity-40"
+                  >
+                    {copiedId === 'restore-copy' ? (
+                      <>
+                        <Check className="h-3 w-3" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <textarea
+                  readOnly
+                  value={restoreResult.restoredText}
+                  placeholder="Restored text with original names and accounts will appear here…"
+                  className="min-h-[340px] flex-1 resize-none bg-[#FAFAF9]/60 p-4 text-[13.5px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+        </main>
+      )}
+
+      <LicenseModal
+        open={licenseModalOpen}
+        onClose={() => setLicenseModalOpen(false)}
+        license={license}
+        onLicenseChange={setLicense}
+      />
+    </div>
+  );
+}
