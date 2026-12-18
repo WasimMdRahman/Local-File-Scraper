@@ -402,13 +402,19 @@ export function LandingPage() {
             <span>·</span>
             <span>100% client-side data scrubber.</span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <Link to="/app" className="transition-colors hover:text-[#141413]">
               Open App
             </Link>
             <a href="#pricing" className="transition-colors hover:text-[#141413]">
               Pricing
             </a>
+            <Link to="/terms" className="transition-colors hover:text-[#141413]">
+              Terms
+            </Link>
+            <Link to="/privacy" className="transition-colors hover:text-[#141413]">
+              Privacy
+            </Link>
             <a href={`mailto:${SITE_CONFIG.contactEmail}`} className="transition-colors hover:text-[#141413]">
               Contact
             </a>

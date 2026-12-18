@@ -446,24 +446,18 @@ export function restoreText(
   input: string,
   tokenMap: Record<string, string>
 ): { restoredText: string; matchedCount: number } {
-  const tokens = Object.keys(tokenMap);
-  if (tokens.length === 0 || !input) {
+  if (!input || Object.keys(tokenMap).length === 0) {
     return { restoredText: input, matchedCount: 0 };
   }
 
   let matchedCount = 0;
-  // Sort longest tokens first to avoid prefix collisions
-  const pattern = new RegExp(
-    tokens
-      .sort((a, b) => b.length - a.length)
-      .map(escapeRegExp)
-      .join('|'),
-    'g'
-  );
-
-  const restoredText = input.replace(pattern, (match) => {
-    matchedCount++;
-    return tokenMap[match] ?? match;
+  // O(n) single-pass scan with O(1) hash lookup — handles 100k+ tokens without regex limits
+  const restoredText = input.replace(/\[[A-Z0-9_]+\]/g, (match) => {
+    if (Object.prototype.hasOwnProperty.call(tokenMap, match)) {
+      matchedCount++;
+      return tokenMap[match];
+    }
+    return match;
   });
 
   return { restoredText, matchedCount };

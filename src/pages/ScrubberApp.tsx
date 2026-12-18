@@ -58,6 +58,7 @@ type TableViewMode = 'scrubbed' | 'original';
 
 const RULES_STORAGE_KEY = 'redakt_custom_rules_v1';
 const PATTERNS_STORAGE_KEY = 'redakt_custom_patterns_v1';
+const PREVIEW_MAX_ROWS = 200;
 
 function loadSavedRules(): CustomRule[] {
   try {
@@ -446,7 +447,7 @@ export function ScrubberApp() {
     <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#141413]">
       {/* Top Bar */}
       <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-5">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
               <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#141413] font-mono text-[11px] font-medium text-[#FAFAF9]">
@@ -538,9 +539,10 @@ export function ScrubberApp() {
 
       {/* Main Content */}
       {activeTab === 'scrub' ? (
-        <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 lg:grid-cols-[270px_1fr]">
+        <div className="grid w-full flex-1 grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)]">
           {/* Left Settings Sidebar */}
-          <aside className="border-b border-[#E7E5E4] bg-white p-5 lg:border-b-0 lg:border-r">
+          <aside className="flex flex-col justify-between border-b border-[#E7E5E4] bg-white p-5 lg:border-b-0 lg:border-r">
+            <div>
             {/* Mode */}
             <div>
               <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
@@ -835,10 +837,21 @@ export function ScrubberApp() {
                 />
               </div>
             </div>
+            </div>
+
+            <div className="mt-8 flex items-center gap-3 border-t border-[#E7E5E4] pt-4 text-[11.5px] text-[#78716C]">
+              <Link to="/terms" className="hover:text-[#141413]">
+                Terms &amp; Limits
+              </Link>
+              <span>·</span>
+              <Link to="/privacy" className="hover:text-[#141413]">
+                Privacy
+              </Link>
+            </div>
           </aside>
 
           {/* Main Workspace Area */}
-          <section className="flex flex-col p-5 sm:p-6">
+          <section className="flex min-w-0 flex-col p-5 sm:p-6">
             <input
               ref={fileInputRef}
               type="file"
@@ -1102,8 +1115,15 @@ export function ScrubberApp() {
                 </div>
 
                 {/* Data Table */}
-                <div className="flex-1 overflow-hidden rounded-lg border border-[#E7E5E4] bg-white">
-                  <div className="max-h-[480px] overflow-auto">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#E7E5E4] bg-white">
+                  {tableResult.stats.processedRows > PREVIEW_MAX_ROWS && (
+                    <div className="border-b border-[#E7E5E4] bg-[#FAFAF9] px-4 py-2 font-mono text-[11.5px] text-[#57534E]">
+                      Previewing first {PREVIEW_MAX_ROWS} of{' '}
+                      {tableResult.stats.processedRows.toLocaleString()} rows · Full scrubbed
+                      dataset is included on Copy &amp; Download.
+                    </div>
+                  )}
+                  <div className="max-h-[540px] flex-1 overflow-auto">
                     <table className="w-full border-collapse text-left text-[12.5px]">
                       <thead className="sticky top-0 z-10 border-b border-[#E7E5E4] bg-[#FAFAF9]">
                         <tr>
@@ -1125,8 +1145,11 @@ export function ScrubberApp() {
                       </thead>
                       <tbody className="divide-y divide-[#F0EFEA] font-mono">
                         {(tableView === 'scrubbed'
-                          ? tableResult.scrubbedRows
-                          : payload.rows.slice(0, tableResult.stats.processedRows)
+                          ? tableResult.scrubbedRows.slice(0, PREVIEW_MAX_ROWS)
+                          : payload.rows.slice(
+                              0,
+                              Math.min(tableResult.stats.processedRows, PREVIEW_MAX_ROWS)
+                            )
                         ).map((row, rIdx) => (
                           <tr key={rIdx} className="hover:bg-[#FAFAF9]">
                             <td className="px-3 py-2 text-[11px] text-[#A8A29E]">{rIdx + 1}</td>
