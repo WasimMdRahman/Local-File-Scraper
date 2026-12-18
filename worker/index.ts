@@ -1,21 +1,23 @@
 /**
- * Cloudflare Pages Function: POST /api/verify-license
+ * Cloudflare Worker entry for Redakt
  *
- * Verifies a one-time license key against Dodo Payments or Polar.sh
- * depending on which environment variables are configured in Cloudflare Pages:
+ * Handles POST /api/verify-license against Dodo Payments or Polar.sh.
+ * Static assets and SPA routes (/, /app, /welcome, /terms, /privacy) are
+ * served directly by Cloudflare Workers Static Assets.
  *
- * Option A — Dodo Payments:
- *   DODO_API_KEY            (required — Bearer token from Dodo dashboard)
- *   DODO_TEST_MODE          (optional — "true" to hit test.dodopayments.com)
- *   DODO_SOLO_PRODUCT_ID    (optional — maps product_id to "solo")
- *   DODO_TEAM_PRODUCT_ID    (optional — maps product_id to "team")
- *   DODO_COMPANY_PRODUCT_ID (optional — maps product_id to "company")
+ * Configure in Cloudflare Worker → Settings → Variables and Secrets:
+ *   Option A (Dodo Payments):
+ *     DODO_API_KEY
+ *     DODO_TEST_MODE          (optional, "true" for test.dodopayments.com)
+ *     DODO_SOLO_PRODUCT_ID    (optional)
+ *     DODO_TEAM_PRODUCT_ID    (optional)
+ *     DODO_COMPANY_PRODUCT_ID (optional)
  *
- * Option B — Polar.sh:
- *   POLAR_ORGANIZATION_ID   (required — Organization ID from Polar dashboard)
- *   POLAR_SOLO_BENEFIT_ID   (optional)
- *   POLAR_TEAM_BENEFIT_ID   (optional)
- *   POLAR_COMPANY_BENEFIT_ID(optional)
+ *   Option B (Polar.sh):
+ *     POLAR_ORGANIZATION_ID
+ *     POLAR_SOLO_BENEFIT_ID   (optional)
+ *     POLAR_TEAM_BENEFIT_ID   (optional)
+ *     POLAR_COMPANY_BENEFIT_ID(optional)
  */
 
 interface Env {
@@ -51,11 +53,10 @@ function resolveTierFromId(
   return 'solo';
 }
 
-export const onRequestPost = async (context: {
-  request: Request;
-  env: Env;
-}): Promise<Response> => {
-  const { request, env } = context;
+async function handleVerifyLicense(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
+  }
 
   let key = '';
   try {
@@ -90,9 +91,7 @@ export const onRequestPost = async (context: {
       });
 
       const data = (await res.json().catch(() => ({}))) as {
-        id?: string;
         product_id?: string;
-        status?: string;
         message?: string;
         error?: string;
       };
@@ -169,8 +168,18 @@ export const onRequestPost = async (context: {
     {
       ok: false,
       error:
-        'License verification is not configured yet. Add DODO_API_KEY or POLAR_ORGANIZATION_ID in Cloudflare Pages environment variables.',
+        'License verification is not configured yet. Add DODO_API_KEY or POLAR_ORGANIZATION_ID in Cloudflare Worker Variables.',
     },
     503
   );
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/verify-license') {
+      return handleVerifyLicense(request, env);
+    }
+    return new Response('Not found', { status: 404 });
+  },
 };
