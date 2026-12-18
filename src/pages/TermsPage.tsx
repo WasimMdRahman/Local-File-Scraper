@@ -101,7 +101,25 @@ export function TermsPage() {
 
           <section>
             <h2 className="text-[16px] font-semibold text-[#141413]">
-              5. Disclaimer of warranty &amp; limitation of liability
+              5. Refund policy (14-day guarantee)
+            </h2>
+            <p className="mt-2">
+              You can test {SITE_CONFIG.name} using the free tier before purchasing. If you buy a
+              paid license and it does not fit your workflow, email{' '}
+              <a
+                href={`mailto:${SITE_CONFIG.contactEmail}`}
+                className="text-[#141413] underline underline-offset-4"
+              >
+                {SITE_CONFIG.contactEmail}
+              </a>{' '}
+              within 14 days of purchase with your order receipt for a full refund. Upon refund, the
+              associated license key is permanently deactivated.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-[16px] font-semibold text-[#141413]">
+              6. Disclaimer of warranty &amp; limitation of liability
             </h2>
             <p className="mt-2">
               {SITE_CONFIG.name} is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;
@@ -113,7 +131,7 @@ export function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-[16px] font-semibold text-[#141413]">6. Contact</h2>
+            <h2 className="text-[16px] font-semibold text-[#141413]">7. Contact</h2>
             <p className="mt-2">
               Questions about these terms? Email{' '}
               <a
