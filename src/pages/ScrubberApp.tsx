@@ -25,7 +25,6 @@ import {
 import {
   DEFAULT_ENABLED_PATTERNS,
   PATTERN_DEFINITIONS,
-  SAMPLE_CSV,
   compileCustomPattern,
   detectColumnSensitivity,
   generateRedactionSummary,
@@ -38,10 +37,10 @@ import {
   type PatternId,
   type RedactionMode,
 } from '../lib/scrubber';
+import { SAMPLE_DATASETS } from '../lib/sampleDatasets';
 import {
   downloadTextFile,
   exportXlsxFile,
-  parseCsvString,
   parseUploadedFile,
   tableToCsvString,
   type ParsedPayload,
@@ -229,11 +228,6 @@ export function ScrubberApp() {
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not parse file.');
     }
-  }
-
-  function handleLoadSample() {
-    const parsed = parseCsvString(SAMPLE_CSV, 'q4_client_invoices.csv');
-    applyPayload(parsed);
   }
 
   function handleStartPlainText() {
@@ -933,15 +927,37 @@ export function ScrubberApp() {
                       Paste raw text
                     </button>
                   </div>
+                </div>
 
-                  <div className="mt-6 border-t border-[#F0EFEA] pt-4">
-                    <button
-                      type="button"
-                      onClick={handleLoadSample}
-                      className="cursor-pointer font-mono text-[12px] text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
-                    >
-                      Or load sample client CSV (5 rows)
-                    </button>
+                {/* Sample Datasets Picker (only shown before a file is loaded) */}
+                <div className="mt-6 w-full max-w-xl rounded-lg border border-[#E7E5E4] bg-white">
+                  <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#78716C]">
+                    Or try a sample CSV (1,000 rows each)
+                  </div>
+                  <div className="divide-y divide-[#F0EFEA]">
+                    {SAMPLE_DATASETS.map((ds) => (
+                      <div
+                        key={ds.id}
+                        className="flex items-center justify-between gap-4 px-4 py-3 text-left"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium text-[#141413]">
+                            {ds.title}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11.5px] text-[#78716C]">
+                            {ds.fileName} · {ds.rowsCount.toLocaleString()} rows · {ds.columnsCount}{' '}
+                            cols
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => applyPayload(ds.generate())}
+                          className="shrink-0 cursor-pointer rounded-md border border-[#D6D3D1] bg-[#FAFAF9] px-3 py-1.5 text-[12.5px] font-medium text-[#141413] transition-colors hover:border-[#141413] hover:bg-white"
+                        >
+                          Use
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
