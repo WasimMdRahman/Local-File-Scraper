@@ -9,16 +9,15 @@ export const SITE_CONFIG = {
   },
   pricing: {
     solo: {
-      price: '$19',
-      regularPrice: '$29',
+      price: '$25',
       label: 'one-time',
     },
     team: {
-      price: '$149',
+      price: '$150',
       label: 'one-time · up to 10 seats',
     },
     company: {
-      price: '$499',
+      price: '$500',
       label: 'one-time · unlimited seats',
     },
   },

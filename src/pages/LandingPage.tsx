@@ -253,18 +253,10 @@ export function LandingPage() {
               {/* Solo */}
               <div className="flex flex-col justify-between rounded-lg border-2 border-[#141413] bg-white p-6">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-semibold text-[#141413]">Solo</span>
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#57534E]">
-                      Launch price
-                    </span>
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2">
+                  <div className="text-[14px] font-semibold text-[#141413]">Solo</div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
                     <span className="font-mono text-[32px] font-medium tracking-tight text-[#141413]">
                       {SITE_CONFIG.pricing.solo.price}
-                    </span>
-                    <span className="font-mono text-[14px] text-[#A8A29E] line-through">
-                      {SITE_CONFIG.pricing.solo.regularPrice}
                     </span>
                     <span className="text-[13px] text-[#78716C]">one-time</span>
                   </div>
