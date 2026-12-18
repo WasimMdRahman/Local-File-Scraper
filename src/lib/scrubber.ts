@@ -8,6 +8,57 @@ export interface CustomRule {
   label: string;
 }
 
+export type CustomPatternKind = 'simple' | 'regex';
+
+export interface CustomPattern {
+  id: string;
+  name: string;
+  prefix: string;
+  kind: CustomPatternKind;
+  pattern: string;
+  enabled: boolean;
+}
+
+/**
+ * Compiles a user-defined simple template or raw regex into a safe global RegExp.
+ * Simple template tokens:
+ *   # -> digit (\d)
+ *   @ -> letter ([A-Za-z])
+ *   * -> alphanumeric ([A-Za-z0-9])
+ */
+export function compileCustomPattern(
+  kind: CustomPatternKind,
+  rawPattern: string
+): { regex: RegExp; error?: undefined } | { regex?: undefined; error: string } {
+  const trimmed = rawPattern.trim();
+  if (!trimmed) {
+    return { error: 'Enter a pattern.' };
+  }
+
+  let source: string;
+  if (kind === 'simple') {
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    source = escaped
+      .replace(/#/g, '\\d')
+      .replace(/@/g, '[A-Za-z]')
+      .replace(/\\\*/g, '[A-Za-z0-9]');
+  } else {
+    source = trimmed;
+  }
+
+  try {
+    const regex = new RegExp(source, 'g');
+    // Guard against patterns that match empty strings (would loop or corrupt output)
+    if (regex.test('')) {
+      return { error: 'Pattern cannot match empty text.' };
+    }
+    regex.lastIndex = 0;
+    return { regex };
+  } catch {
+    return { error: 'Invalid regular expression syntax.' };
+  }
+}
+
 export interface PatternDefinition {
   id: PatternId;
   label: string;
@@ -76,14 +127,56 @@ const HEADER_RULES: HeaderRule[] = [
     prefix: 'ORG',
   },
   {
-    keywords: ['name', 'first_name', 'last_name', 'fullname', 'customer', 'employee', 'person', 'contact', 'owner', 'patient', 'recipient'],
+    keywords: [
+      'name',
+      'first_name',
+      'last_name',
+      'fullname',
+      'customer',
+      'employee',
+      'person',
+      'contact',
+      'owner',
+      'patient',
+      'recipient',
+      'manager',
+      'supervisor',
+      'reporting_to',
+    ],
     prefix: 'PERSON',
   },
   { keywords: ['iban', 'account', 'acct', 'routing', 'swift', 'bic', 'bank'], prefix: 'ACCT' },
-  { keywords: ['ssn', 'sin', 'tax', 'tin', 'ein', 'pan', 'aadhaar', 'passport', 'national_id'], prefix: 'ID' },
+  {
+    keywords: [
+      'ssn',
+      'sin',
+      'nin',
+      'tax',
+      'tin',
+      'ein',
+      'pan',
+      'aadhaar',
+      'passport',
+      'national_id',
+      'employee_id',
+      'emp_id',
+      'license_no',
+      'license_num',
+      'license_number',
+      'licence_no',
+      'reg_no',
+      'registration_no',
+      'badge_no',
+    ],
+    prefix: 'ID',
+  },
+  { keywords: ['blood_group', 'blood_type', 'blood', 'medical', 'health'], prefix: 'HEALTH' },
+  { keywords: ['dob', 'date_of_birth', 'birth_date', 'birthday'], prefix: 'DOB' },
   { keywords: ['address', 'street', 'addr', 'city', 'zip', 'postal'], prefix: 'ADDR' },
   { keywords: ['card', 'cc_num', 'credit_card'], prefix: 'CARD' },
 ];
+
+const HEADER_EXCLUSIONS = ['license_title', 'license_expiry', 'license_type', 'employment_type'];
 
 export function detectColumnSensitivity(header: string): {
   flagged: boolean;
@@ -91,6 +184,19 @@ export function detectColumnSensitivity(header: string): {
 } {
   const normalized = header.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
   if (!normalized) return { flagged: false, prefix: 'DATA' };
+  if (HEADER_EXCLUSIONS.includes(normalized)) return { flagged: false, prefix: 'DATA' };
+
+  // Prefer ID match when header explicitly ends with _id or _no
+  if (/(^|_)(id|no|num|number)$/.test(normalized)) {
+    const idRule = HEADER_RULES.find((r) => r.prefix === 'ID');
+    if (idRule) {
+      for (const kw of idRule.keywords) {
+        if (normalized === kw || normalized.includes(kw)) {
+          return { flagged: true, prefix: 'ID' };
+        }
+      }
+    }
+  }
 
   for (const rule of HEADER_RULES) {
     for (const kw of rule.keywords) {
@@ -149,13 +255,14 @@ function scrubStringValue(
   input: string,
   registry: TokenRegistry,
   enabledPatterns: Record<PatternId, boolean>,
+  customPatterns: CustomPattern[],
   customRules: CustomRule[],
   mode: RedactionMode
 ): { value: string; changed: boolean } {
   let result = input;
   let changed = false;
 
-  // 1. Custom rules first (longest term first to prevent partial overlaps)
+  // 1. Custom exact-word rules first (longest term first to prevent partial overlaps)
   const sortedRules = [...customRules]
     .filter((r) => r.term.trim().length > 0)
     .sort((a, b) => b.term.trim().length - a.term.trim().length);
@@ -169,7 +276,19 @@ function scrubStringValue(
     });
   }
 
-  // 2. Built-in regex patterns
+  // 2. User-added custom auto-detect patterns
+  for (const cp of customPatterns) {
+    if (!cp.enabled) continue;
+    const compiled = compileCustomPattern(cp.kind, cp.pattern);
+    if (!compiled.regex) continue;
+    result = result.replace(compiled.regex, (match) => {
+      if (!match || (match.startsWith('[') && match.endsWith(']'))) return match;
+      changed = true;
+      return registry.getToken(cp.prefix || 'CUSTOM', match, mode);
+    });
+  }
+
+  // 3. Built-in regex patterns
   for (const def of PATTERN_DEFINITIONS) {
     if (!enabledPatterns[def.id]) continue;
     def.regex.lastIndex = 0;
@@ -203,6 +322,7 @@ export function scrubTable(params: {
   maskedColumns: Record<number, boolean>;
   columnPrefixes: Record<number, string>;
   enabledPatterns: Record<PatternId, boolean>;
+  customPatterns?: CustomPattern[];
   customRules: CustomRule[];
   mode: RedactionMode;
   maxRows?: number;
@@ -213,6 +333,7 @@ export function scrubTable(params: {
     maskedColumns,
     columnPrefixes,
     enabledPatterns,
+    customPatterns = [],
     customRules,
     mode,
     maxRows,
@@ -241,7 +362,14 @@ export function scrubTable(params: {
         nextRow.push(registry.getToken(prefix, cell, mode));
         cellsScrubbed++;
       } else {
-        const res = scrubStringValue(cell, registry, enabledPatterns, customRules, mode);
+        const res = scrubStringValue(
+          cell,
+          registry,
+          enabledPatterns,
+          customPatterns,
+          customRules,
+          mode
+        );
         if (res.changed) cellsScrubbed++;
         nextRow.push(res.value);
       }
@@ -279,17 +407,25 @@ export interface TextScrubResult {
 export function scrubText(params: {
   text: string;
   enabledPatterns: Record<PatternId, boolean>;
+  customPatterns?: CustomPattern[];
   customRules: CustomRule[];
   mode: RedactionMode;
   maxChars?: number;
 }): TextScrubResult {
-  const { text, enabledPatterns, customRules, mode, maxChars } = params;
+  const { text, enabledPatterns, customPatterns = [], customRules, mode, maxChars } = params;
   const registry = new TokenRegistry();
 
   const truncated = maxChars !== undefined && text.length > maxChars;
   const slice = truncated ? text.slice(0, maxChars) : text;
 
-  const res = scrubStringValue(slice, registry, enabledPatterns, customRules, mode);
+  const res = scrubStringValue(
+    slice,
+    registry,
+    enabledPatterns,
+    customPatterns,
+    customRules,
+    mode
+  );
   const counts = registry.getCounts();
   const replacementsCount = Object.values(counts).reduce((sum, n) => sum + n, 0);
 

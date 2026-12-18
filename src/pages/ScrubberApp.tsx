@@ -26,11 +26,14 @@ import {
   DEFAULT_ENABLED_PATTERNS,
   PATTERN_DEFINITIONS,
   SAMPLE_CSV,
+  compileCustomPattern,
   detectColumnSensitivity,
   generateRedactionSummary,
   restoreText,
   scrubTable,
   scrubText,
+  type CustomPattern,
+  type CustomPatternKind,
   type CustomRule,
   type PatternId,
   type RedactionMode,
@@ -54,10 +57,23 @@ type WorkspaceTab = 'scrub' | 'restore';
 type TableViewMode = 'scrubbed' | 'original';
 
 const RULES_STORAGE_KEY = 'redakt_custom_rules_v1';
+const PATTERNS_STORAGE_KEY = 'redakt_custom_patterns_v1';
 
 function loadSavedRules(): CustomRule[] {
   try {
     const raw = localStorage.getItem(RULES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function loadSavedPatterns(): CustomPattern[] {
+  try {
+    const raw = localStorage.getItem(PATTERNS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) return parsed;
@@ -94,10 +110,18 @@ export function ScrubberApp() {
   const [maskedColumns, setMaskedColumns] = useState<Record<number, boolean>>({});
   const [columnPrefixes, setColumnPrefixes] = useState<Record<number, string>>({});
 
-  // Custom rules
+  // Custom rules & custom auto-detect patterns
   const [customRules, setCustomRules] = useState<CustomRule[]>(() => loadSavedRules());
   const [newRuleTerm, setNewRuleTerm] = useState('');
   const [newRuleLabel, setNewRuleLabel] = useState('ORG');
+
+  const [customPatterns, setCustomPatterns] = useState<CustomPattern[]>(() => loadSavedPatterns());
+  const [addingPattern, setAddingPattern] = useState(false);
+  const [newPatternName, setNewPatternName] = useState('');
+  const [newPatternPrefix, setNewPatternPrefix] = useState('');
+  const [newPatternKind, setNewPatternKind] = useState<CustomPatternKind>('simple');
+  const [newPatternValue, setNewPatternValue] = useState('');
+  const [newPatternError, setNewPatternError] = useState<string | null>(null);
 
   // Restore tab state
   const [aiResponseInput, setAiResponseInput] = useState('');
@@ -150,6 +174,14 @@ export function ScrubberApp() {
       // ignore
     }
   }, [customRules]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PATTERNS_STORAGE_KEY, JSON.stringify(customPatterns));
+    } catch {
+      // ignore
+    }
+  }, [customPatterns]);
 
   function applyPayload(next: ParsedPayload) {
     setErrorMsg(null);
@@ -225,13 +257,51 @@ export function ScrubberApp() {
     setNewRuleTerm('');
   }
 
+  function handleAddCustomPattern(e: React.FormEvent) {
+    e.preventDefault();
+    setNewPatternError(null);
+
+    const name = newPatternName.trim();
+    if (!name) {
+      setNewPatternError('Enter a field name (e.g., Employee ID).');
+      return;
+    }
+
+    const compiled = compileCustomPattern(newPatternKind, newPatternValue);
+    if (compiled.error) {
+      setNewPatternError(compiled.error);
+      return;
+    }
+
+    const derivedPrefix = (newPatternPrefix.trim() || name)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '') || 'CUSTOM';
+
+    const next: CustomPattern = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      prefix: derivedPrefix,
+      kind: newPatternKind,
+      pattern: newPatternValue.trim(),
+      enabled: true,
+    };
+
+    setCustomPatterns((prev) => [...prev, next]);
+    setNewPatternName('');
+    setNewPatternPrefix('');
+    setNewPatternValue('');
+    setNewPatternError(null);
+    setAddingPattern(false);
+  }
+
   function handleExportRules() {
     if (!isTeam) {
       setLicenseModalOpen(true);
       return;
     }
     downloadTextFile(
-      JSON.stringify(customRules, null, 2),
+      JSON.stringify({ customRules, customPatterns }, null, 2),
       'redakt_rules_preset.json',
       'application/json'
     );
@@ -241,15 +311,37 @@ export function ScrubberApp() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error('Invalid rules file.');
-      const valid: CustomRule[] = parsed
-        .filter((item) => item && typeof item.term === 'string')
-        .map((item, i) => ({
-          id: String(item.id ?? `${Date.now()}-${i}`),
-          term: String(item.term),
-          label: String(item.label ?? 'CUSTOM').toUpperCase(),
-        }));
-      setCustomRules(valid);
+      const rawRules = Array.isArray(parsed) ? parsed : parsed?.customRules;
+      const rawPatterns = Array.isArray(parsed?.customPatterns) ? parsed.customPatterns : null;
+
+      if (!Array.isArray(rawRules) && !Array.isArray(rawPatterns)) {
+        throw new Error('Invalid rules file.');
+      }
+
+      if (Array.isArray(rawRules)) {
+        const validRules: CustomRule[] = rawRules
+          .filter((item) => item && typeof item.term === 'string')
+          .map((item, i) => ({
+            id: String(item.id ?? `${Date.now()}-${i}`),
+            term: String(item.term),
+            label: String(item.label ?? 'CUSTOM').toUpperCase(),
+          }));
+        setCustomRules(validRules);
+      }
+
+      if (Array.isArray(rawPatterns)) {
+        const validPatterns: CustomPattern[] = rawPatterns
+          .filter((item) => item && typeof item.pattern === 'string' && typeof item.name === 'string')
+          .map((item, i) => ({
+            id: String(item.id ?? `${Date.now()}-p-${i}`),
+            name: String(item.name),
+            prefix: String(item.prefix ?? 'CUSTOM').toUpperCase(),
+            kind: item.kind === 'regex' ? 'regex' : 'simple',
+            pattern: String(item.pattern),
+            enabled: item.enabled !== false,
+          }));
+        setCustomPatterns(validPatterns);
+      }
     } catch {
       setErrorMsg('Could not import rules JSON file.');
     }
@@ -280,22 +372,33 @@ export function ScrubberApp() {
       maskedColumns,
       columnPrefixes,
       enabledPatterns,
+      customPatterns,
       customRules: effectiveRules,
       mode,
       maxRows: isPro ? undefined : FREE_MAX_ROWS,
     });
-  }, [payload, maskedColumns, columnPrefixes, enabledPatterns, effectiveRules, mode, isPro]);
+  }, [
+    payload,
+    maskedColumns,
+    columnPrefixes,
+    enabledPatterns,
+    customPatterns,
+    effectiveRules,
+    mode,
+    isPro,
+  ]);
 
   const textResult = useMemo(() => {
     if (!payload || payload.kind !== 'text') return null;
     return scrubText({
       text: payload.content,
       enabledPatterns,
+      customPatterns,
       customRules: effectiveRules,
       mode,
       maxChars: isPro ? undefined : FREE_MAX_CHARS,
     });
-  }, [payload, enabledPatterns, effectiveRules, mode, isPro]);
+  }, [payload, enabledPatterns, customPatterns, effectiveRules, mode, isPro]);
 
   const activeTokenMap = useMemo(() => {
     if (importedTokenMap) return importedTokenMap;
@@ -476,9 +579,95 @@ export function ScrubberApp() {
 
             {/* Pattern Detectors */}
             <div className="mt-6 border-t border-[#E7E5E4] pt-5">
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
-                Auto-detect patterns
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                  Auto-detect patterns
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddingPattern((v) => !v);
+                    setNewPatternError(null);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E7E5E4] bg-[#FAFAF9] px-2 py-0.5 text-[11.5px] font-medium text-[#141413] transition-colors hover:border-[#141413]"
+                >
+                  <Plus className="h-3 w-3" />
+                  {addingPattern ? 'Cancel' : 'Add'}
+                </button>
               </div>
+
+              {addingPattern && (
+                <form
+                  onSubmit={handleAddCustomPattern}
+                  className="mt-3 space-y-2 rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-3"
+                >
+                  <input
+                    type="text"
+                    value={newPatternName}
+                    onChange={(e) => setNewPatternName(e.target.value)}
+                    placeholder="Field name (e.g. Employee ID)"
+                    className="w-full rounded border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                    autoFocus
+                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newPatternPrefix}
+                      onChange={(e) => setNewPatternPrefix(e.target.value)}
+                      placeholder="Tag (EMP_ID)"
+                      className="w-24 rounded border border-[#D6D3D1] bg-white px-2 py-1.5 font-mono text-[11.5px] uppercase text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                    />
+                    <div className="grid flex-1 grid-cols-2 rounded border border-[#D6D3D1] bg-white p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setNewPatternKind('simple')}
+                        className={`cursor-pointer rounded py-1 font-medium ${
+                          newPatternKind === 'simple'
+                            ? 'bg-[#141413] text-[#FAFAF9]'
+                            : 'text-[#57534E]'
+                        }`}
+                      >
+                        Simple
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewPatternKind('regex')}
+                        className={`cursor-pointer rounded py-1 font-medium ${
+                          newPatternKind === 'regex'
+                            ? 'bg-[#141413] text-[#FAFAF9]'
+                            : 'text-[#57534E]'
+                        }`}
+                      >
+                        Regex
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={newPatternValue}
+                    onChange={(e) => setNewPatternValue(e.target.value)}
+                    placeholder={
+                      newPatternKind === 'simple' ? 'EMP-#### or CA-@@@-#####' : '\\bEMP-\\d{4}\\b'
+                    }
+                    className="w-full rounded border border-[#D6D3D1] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                  />
+                  <p className="font-mono text-[10.5px] leading-snug text-[#78716C]">
+                    {newPatternKind === 'simple'
+                      ? '# = digit, @ = letter, * = letter/digit'
+                      : 'Standard JS regular expression'}
+                  </p>
+                  {newPatternError && (
+                    <p className="text-[11.5px] text-[#B91C1C]">{newPatternError}</p>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full cursor-pointer rounded bg-[#141413] py-1.5 text-[12px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                  >
+                    Save pattern
+                  </button>
+                </form>
+              )}
+
               <div className="mt-3 space-y-2">
                 {PATTERN_DEFINITIONS.map((def) => (
                   <label
@@ -501,6 +690,44 @@ export function ScrubberApp() {
                     </span>
                     <span className="font-mono text-[11px] text-[#A8A29E]">[{def.prefix}]</span>
                   </label>
+                ))}
+
+                {customPatterns.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="flex items-center justify-between gap-2 text-[13px] text-[#44403C]"
+                  >
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={cp.enabled}
+                        onChange={(e) =>
+                          setCustomPatterns((prev) =>
+                            prev.map((item) =>
+                              item.id === cp.id ? { ...item, enabled: e.target.checked } : item
+                            )
+                          )
+                        }
+                        className="h-3.5 w-3.5 shrink-0 accent-[#141413]"
+                      />
+                      <span className="truncate" title={`${cp.name} (${cp.pattern})`}>
+                        {cp.name}
+                      </span>
+                    </label>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="font-mono text-[11px] text-[#78716C]">[{cp.prefix}]</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCustomPatterns((prev) => prev.filter((item) => item.id !== cp.id))
+                        }
+                        className="cursor-pointer text-[#A8A29E] hover:text-[#141413]"
+                        aria-label={`Remove ${cp.name}`}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>
