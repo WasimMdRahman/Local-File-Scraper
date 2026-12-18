@@ -1421,6 +1421,9 @@ export function ScrubberApp() {
         onClose={() => setLicenseModalOpen(false)}
         license={license}
         onLicenseChange={setLicense}
+        canInstallPwa={Boolean(installPrompt)}
+        isPwaInstalled={isInstalled}
+        onInstallPwa={handleInstallClick}
       />
     </div>
   );

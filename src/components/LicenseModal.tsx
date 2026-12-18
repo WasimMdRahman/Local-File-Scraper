@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, Download } from 'lucide-react';
 import {
   activateLicenseKey,
   clearLicense,
@@ -13,6 +13,9 @@ interface LicenseModalProps {
   onClose: () => void;
   license: LicenseState;
   onLicenseChange: (next: LicenseState) => void;
+  canInstallPwa?: boolean;
+  isPwaInstalled?: boolean;
+  onInstallPwa?: () => void;
 }
 
 export function LicenseModal({
@@ -20,10 +23,14 @@ export function LicenseModal({
   onClose,
   license,
   onLicenseChange,
+  canInstallPwa = false,
+  isPwaInstalled = false,
+  onInstallPwa,
 }: LicenseModalProps) {
   const [keyInput, setKeyInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showInstallHint, setShowInstallHint] = useState(false);
 
   if (!open) return null;
 
@@ -96,6 +103,31 @@ export function LicenseModal({
                 Your license is stored locally in this browser. Unlimited rows, custom rules, Excel
                 export, and 1-click AI restoration are unlocked offline.
               </p>
+
+              {!isPwaInstalled && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canInstallPwa && onInstallPwa) {
+                        onInstallPwa();
+                      } else {
+                        setShowInstallHint((v) => !v);
+                      }
+                    }}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#141413] bg-white px-4 py-2 text-[13px] font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-[#FAFAF9]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download as PWA (Offline App)
+                  </button>
+                  {showInstallHint && (
+                    <p className="mt-2 rounded border border-[#E7E5E4] bg-[#FAFAF9] px-3 py-2 text-[12px] text-[#57534E]">
+                      Click the Install icon in your browser&apos;s address bar (or Share → Add to
+                      Dock in Safari).
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-between pt-2">
                 <button
