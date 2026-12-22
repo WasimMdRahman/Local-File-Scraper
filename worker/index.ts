@@ -192,11 +192,150 @@ async function handleVerifyLicense(request: Request, env: Env): Promise<Response
   );
 }
 
+function resolveProductIdForPlan(plan: string, env: Env): { tier: Tier; productId: string } | null {
+  const normalized = plan.trim().toLowerCase().replace('-', '_');
+  if (normalized === 'solo') {
+    return { tier: 'solo', productId: (env.DODO_SOLO_PRODUCT_ID || '').trim() };
+  }
+  if (normalized === 'small_team' || normalized === 'smallteam') {
+    return { tier: 'small_team', productId: (env.DODO_SMALL_TEAM_PRODUCT_ID || '').trim() };
+  }
+  if (normalized === 'team') {
+    return { tier: 'team', productId: (env.DODO_TEAM_PRODUCT_ID || '').trim() };
+  }
+  if (normalized === 'business') {
+    return {
+      tier: 'business',
+      productId: (env.DODO_BUSINESS_PRODUCT_ID || env.DODO_COMPANY_PRODUCT_ID || '').trim(),
+    };
+  }
+  if (normalized === 'enterprise') {
+    return { tier: 'enterprise', productId: (env.DODO_ENTERPRISE_PRODUCT_ID || '').trim() };
+  }
+  return null;
+}
+
+async function handleCreateCheckout(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
+  }
+
+  if (!env.DODO_API_KEY) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'Checkout is not configured yet. Add DODO_API_KEY in Cloudflare Worker Secrets.',
+      },
+      503
+    );
+  }
+
+  let body: { plan?: string; name?: string; email?: string; company?: string };
+  try {
+    body = (await request.json()) as {
+      plan?: string;
+      name?: string;
+      email?: string;
+      company?: string;
+    };
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+  }
+
+  const planInfo = resolveProductIdForPlan(body.plan || '', env);
+  if (!planInfo) {
+    return jsonResponse({ ok: false, error: 'Invalid license plan selected.' }, 400);
+  }
+  if (!planInfo.productId) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: `Product ID for the "${planInfo.tier}" plan is not configured in Cloudflare yet.`,
+      },
+      503
+    );
+  }
+
+  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : '';
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const company = typeof body.company === 'string' ? body.company.trim().slice(0, 140) : '';
+
+  if (!name) {
+    return jsonResponse({ ok: false, error: 'Full name is required.' }, 400);
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ ok: false, error: 'A valid email address is required.' }, 400);
+  }
+
+  const baseUrl =
+    env.DODO_TEST_MODE === 'true'
+      ? 'https://test.dodopayments.com'
+      : 'https://live.dodopayments.com';
+
+  const origin = new URL(request.url).origin;
+  const returnUrl = `${origin}/welcome?plan=${encodeURIComponent(planInfo.tier)}`;
+
+  const payload: Record<string, unknown> = {
+    product_cart: [{ product_id: planInfo.productId, quantity: 1 }],
+    return_url: returnUrl,
+    customer: {
+      email,
+      name,
+    },
+    metadata: {
+      plan_tier: planInfo.tier,
+      ...(company ? { company_name: company } : {}),
+    },
+  };
+
+  try {
+    const res = await fetch(`${baseUrl}/checkouts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.DODO_API_KEY}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      checkout_url?: string;
+      session_id?: string;
+      message?: string;
+      error?: string;
+    };
+
+    if (!res.ok || !data.checkout_url) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: data.message || data.error || 'Could not create Dodo Payments checkout session.',
+        },
+        res.status >= 400 ? res.status : 502
+      );
+    }
+
+    return jsonResponse({
+      ok: true,
+      checkoutUrl: data.checkout_url,
+      sessionId: data.session_id || null,
+    });
+  } catch {
+    return jsonResponse(
+      { ok: false, error: 'Unable to reach Dodo Payments. Please try again.' },
+      502
+    );
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/verify-license') {
       return handleVerifyLicense(request, env);
+    }
+    if (url.pathname === '/api/create-checkout') {
+      return handleCreateCheckout(request, env);
     }
     return new Response('Not found', { status: 404 });
   },

@@ -17,24 +17,15 @@ function CheckoutButton({
   primary?: boolean;
   compact?: boolean;
 }) {
-  const url = SITE_CONFIG.checkoutUrls[tier];
-  const isExternal = url.startsWith('http://') || url.startsWith('https://');
+  const planSlug = tier === 'smallTeam' ? 'small_team' : tier;
   const className = primary
     ? 'inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#1E293B]'
     : compact
       ? 'inline-flex shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]'
       : 'inline-flex w-full items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A] hover:bg-[#F8FAFC]';
 
-  if (isExternal) {
-    return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
-        {label}
-      </a>
-    );
-  }
-
   return (
-    <Link to={`/app?upgrade=${tier}`} className={className}>
+    <Link to={`/checkout?plan=${planSlug}`} className={className}>
       {label}
     </Link>
   );

@@ -30,22 +30,12 @@ function TierLink({
   price: string;
   onClose: () => void;
 }) {
-  const url = SITE_CONFIG.checkoutUrls[tier];
-  const isExternal = url.startsWith('http://') || url.startsWith('https://');
+  const planSlug = tier === 'smallTeam' ? 'small_team' : tier;
   const className =
     'flex flex-col rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 transition-colors hover:border-[#0F172A]';
 
-  if (isExternal) {
-    return (
-      <a href={url} target="_blank" rel="noopener noreferrer" onClick={onClose} className={className}>
-        <span className="font-medium text-[#0F172A]">{name}</span>
-        <span className="font-mono text-[#475569]">{price} once</span>
-      </a>
-    );
-  }
-
   return (
-    <Link to="/#pricing" onClick={onClose} className={className}>
+    <Link to={`/checkout?plan=${planSlug}`} onClick={onClose} className={className}>
       <span className="font-medium text-[#0F172A]">{name}</span>
       <span className="font-mono text-[#475569]">{price} once</span>
     </Link>

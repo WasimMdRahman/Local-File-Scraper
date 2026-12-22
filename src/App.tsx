@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { LandingPage } from './pages/LandingPage';
 import { ScrubberApp } from './pages/ScrubberApp';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { TermsPage } from './pages/TermsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -31,6 +32,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/app" element={<ScrubberApp />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
