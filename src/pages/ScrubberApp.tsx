@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Check,
+  ChevronDown,
   Copy,
   Download,
   FileSpreadsheet,
@@ -10,6 +11,7 @@ import {
   Lock,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -98,6 +100,7 @@ export function ScrubberApp() {
 
   // Workspace tabs
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('scrub');
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [payload, setPayload] = useState<ParsedPayload | null>(null);
   const [tableView, setTableView] = useState<TableViewMode>('scrubbed');
   const [dragActive, setDragActive] = useState(false);
@@ -467,25 +470,25 @@ export function ScrubberApp() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#141413]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-white">
-        <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-5">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
+      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white">
+        <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <Link to="/" className="flex shrink-0 items-center gap-2 text-[14px] font-semibold tracking-tight">
               <BrandMark className="h-6 w-6" />
               <span>{SITE_CONFIG.name}</span>
             </Link>
-            <span className="hidden h-4 w-px bg-[#E7E5E4] sm:inline-block" />
-            <span className="hidden items-center gap-1.5 font-mono text-[11.5px] text-[#78716C] sm:inline-flex">
+            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+            <span className="hidden items-center gap-1.5 font-mono text-[11.5px] text-[#64748B] sm:inline-flex">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`}
+                className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-[#0F766E]' : 'bg-[#D97706]'}`}
               />
               {isOnline ? 'Local · 0 B uploaded' : 'Offline mode active'}
             </span>
           </div>
 
-          {/* Center Tabs */}
+          {/* Center Tabs (Desktop / Tablet) */}
           <div
-            className="inline-flex rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-0.5 text-[12.5px]"
+            className="hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[12.5px] md:inline-flex"
             role="tablist"
           >
             <button
@@ -493,10 +496,10 @@ export function ScrubberApp() {
               role="tab"
               aria-selected={activeTab === 'scrub'}
               onClick={() => setActiveTab('scrub')}
-              className={`cursor-pointer rounded px-3 py-1 font-medium transition-colors ${
+              className={`cursor-pointer rounded-md px-3 py-1 font-medium transition-colors ${
                 activeTab === 'scrub'
-                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'text-[#57534E] hover:text-[#141413]'
+                  ? 'bg-white text-[#0F172A] shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               1. Scrub
@@ -506,15 +509,15 @@ export function ScrubberApp() {
               role="tab"
               aria-selected={activeTab === 'restore'}
               onClick={() => setActiveTab('restore')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1 font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors ${
                 activeTab === 'restore'
-                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'text-[#57534E] hover:text-[#141413]'
+                  ? 'bg-white text-[#0F172A] shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               <span>2. Restore</span>
               {tokenCount > 0 && (
-                <span className="rounded bg-[#F4F4F2] px-1.5 font-mono text-[10.5px] text-[#57534E]">
+                <span className="rounded bg-[#F1F5F9] px-1.5 font-mono text-[10.5px] text-[#475569]">
                   {tokenCount.toLocaleString()}
                 </span>
               )}
@@ -522,12 +525,12 @@ export function ScrubberApp() {
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {installPrompt && !isInstalled && (
               <button
                 type="button"
                 onClick={handleInstallClick}
-                className="hidden cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E] sm:inline-flex"
+                className="hidden cursor-pointer items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#0F172A] sm:inline-flex"
               >
                 <Download className="h-3.5 w-3.5" />
                 Install App
@@ -537,14 +540,60 @@ export function ScrubberApp() {
             <button
               type="button"
               onClick={() => setLicenseModalOpen(true)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
                 isPro
-                  ? 'border border-[#E7E5E4] bg-[#FAFAF9] text-[#141413] hover:border-[#A8A29E]'
-                  : 'bg-[#141413] text-[#FAFAF9] hover:bg-[#292524]'
+                  ? 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#0F172A]'
+                  : 'bg-[#0F172A] text-white hover:bg-[#1E293B]'
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
               <span className="capitalize">{isPro ? `${license.tier}` : 'Unlock Pro'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Tab Switcher Row */}
+        <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 md:hidden">
+          <div
+            className="grid grid-cols-2 rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-[12.5px]"
+            role="tablist"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'scrub'}
+              onClick={() => setActiveTab('scrub')}
+              className={`cursor-pointer rounded-md py-1.5 font-medium transition-colors ${
+                activeTab === 'scrub'
+                  ? 'bg-[#0F172A] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              1. Scrub
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'restore'}
+              onClick={() => setActiveTab('restore')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors ${
+                activeTab === 'restore'
+                  ? 'bg-[#0F172A] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <span>2. Restore</span>
+              {tokenCount > 0 && (
+                <span
+                  className={`rounded px-1.5 font-mono text-[10.5px] ${
+                    activeTab === 'restore'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#F1F5F9] text-[#475569]'
+                  }`}
+                >
+                  {tokenCount.toLocaleString()}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -559,8 +608,32 @@ export function ScrubberApp() {
       {/* Main Content */}
       {activeTab === 'scrub' ? (
         <div className="grid w-full flex-1 grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)]">
+          {/* Mobile Collapsible Settings Toggle */}
+          <div className="border-b border-[#E2E8F0] bg-white px-4 py-2.5 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSettingsOpen((v) => !v)}
+              aria-expanded={mobileSettingsOpen}
+              className="flex w-full cursor-pointer items-center justify-between text-[13px] font-medium text-[#0F172A]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-[#0F766E]" />
+                Scrubbing settings &amp; rules
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 text-[#64748B] transition-transform ${
+                  mobileSettingsOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+          </div>
+
           {/* Left Settings Sidebar */}
-          <aside className="flex flex-col justify-between border-b border-[#E7E5E4] bg-white p-5 lg:border-b-0 lg:border-r">
+          <aside
+            className={`${
+              mobileSettingsOpen ? 'flex' : 'hidden'
+            } flex-col justify-between border-b border-[#E2E8F0] bg-white p-5 lg:flex lg:border-b-0 lg:border-r`}
+          >
             <div>
             {/* Mode */}
             <div>

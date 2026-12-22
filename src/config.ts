@@ -4,9 +4,9 @@ export const SITE_CONFIG = {
   contactEmail: 'contactredakt@gmail.com',
   checkoutUrls: {
     solo: '#pricing',
+    smallTeam: '#pricing',
     team: '#pricing',
     business: '#pricing',
-    scale: '#pricing',
     enterprise: '#pricing',
   },
   pricing: {
@@ -14,20 +14,20 @@ export const SITE_CONFIG = {
       price: '$25',
       label: 'one-time · 1 activation',
     },
+    smallTeam: {
+      price: '$100',
+      label: 'one-time · up to 5 activations',
+    },
     team: {
-      price: '$150',
-      label: 'one-time · 2–10 activations',
+      price: '$250',
+      label: 'one-time · up to 15 activations',
     },
     business: {
-      price: '$500',
-      label: 'one-time · 11–50 activations',
-    },
-    scale: {
-      price: '$1,000',
-      label: 'one-time · 51–100 activations',
+      price: '$600',
+      label: 'one-time · up to 50 activations',
     },
     enterprise: {
-      price: '$2,000',
+      price: '$1,500',
       label: 'one-time · unlimited seats',
     },
   },

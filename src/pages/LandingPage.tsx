@@ -99,13 +99,13 @@ export function LandingPage() {
     <div className="min-h-screen bg-white text-[#0F172A]">
       {/* Navigation */}
       <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-          <a href="#" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <a href="#" className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
             <BrandMark className="h-6 w-6" />
             <span>{SITE_CONFIG.name}</span>
           </a>
 
-          <nav className="flex items-center gap-6 text-[13.5px] font-medium text-[#475569]">
+          <nav className="flex items-center gap-3.5 text-[13.5px] font-medium text-[#475569] sm:gap-6">
             <a href="#how-it-works" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
               How it works
             </a>
@@ -117,7 +117,7 @@ export function LandingPage() {
             </a>
             <Link
               to="/app"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#1E293B]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0F172A] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#1E293B] sm:px-3.5"
             >
               Open App
             </Link>
@@ -285,7 +285,7 @@ export function LandingPage() {
               </Link>
             </div>
 
-            {/* Primary 3 paid tiers: Solo ($25), Team ($150), Business ($500) */}
+            {/* Primary 3 paid tiers: Solo ($25), Small Team ($100), Team ($250) */}
             <div className="mt-6 grid gap-6 md:grid-cols-3">
               {/* Solo */}
               <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
@@ -330,29 +330,24 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Team */}
-              <div className="flex flex-col justify-between rounded-xl border-2 border-[#0F172A] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+              {/* Small Team */}
+              <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[15px] font-semibold text-[#0F172A]">Team</span>
-                    <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
-                      Most popular
-                    </span>
-                  </div>
+                  <div className="text-[15px] font-semibold text-[#0F172A]">Small Team</div>
                   <div className="mt-3 flex items-baseline gap-1.5">
                     <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
-                      {SITE_CONFIG.pricing.team.price}
+                      {SITE_CONFIG.pricing.smallTeam.price}
                     </span>
                     <span className="text-[13px] text-[#64748B]">one-time</span>
                   </div>
                   <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
-                    For accounting firms, agencies, recruiters, and boutique consultancies.
+                    For boutique practices, small agencies, and founding teams of up to 5.
                   </p>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#0F172A]">
+                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#334155]">
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
-                      <span>2–10 activations</span>
+                      <span>Up to 5 activations ($20/seat)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
@@ -374,36 +369,41 @@ export function LandingPage() {
                 </div>
 
                 <div className="mt-8">
-                  <CheckoutButton tier="team" label="Get Team License" primary />
+                  <CheckoutButton tier="smallTeam" label="Get Small Team License" />
                 </div>
               </div>
 
-              {/* Business */}
-              <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
+              {/* Team */}
+              <div className="flex flex-col justify-between rounded-xl border-2 border-[#0F172A] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
                 <div>
-                  <div className="text-[15px] font-semibold text-[#0F172A]">Business</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[15px] font-semibold text-[#0F172A]">Team</span>
+                    <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
+                      Best value
+                    </span>
+                  </div>
                   <div className="mt-3 flex items-baseline gap-1.5">
                     <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
-                      {SITE_CONFIG.pricing.business.price}
+                      {SITE_CONFIG.pricing.team.price}
                     </span>
                     <span className="text-[13px] text-[#64748B]">one-time</span>
                   </div>
                   <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
-                    For growing firms, multi-department ops teams, and regional practices.
+                    For accounting firms, recruiting agencies, and growing operations teams.
                   </p>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#334155]">
+                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#0F172A]">
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
-                      <span>11–50 activations</span>
+                      <span>Up to 15 activations (save $125 vs. Solo)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
-                      <span>Everything in Team</span>
+                      <span>Everything in Small Team</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
-                      <span>Single license key for firm-wide rollout</span>
+                      <span>Single license key for team-wide rollout</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
@@ -413,25 +413,25 @@ export function LandingPage() {
                 </div>
 
                 <div className="mt-8">
-                  <CheckoutButton tier="business" label="Get Business License" />
+                  <CheckoutButton tier="team" label="Get Team License" primary />
                 </div>
               </div>
             </div>
 
-            {/* Larger organizations: Scale ($1,000) & Enterprise ($2,000) */}
+            {/* Larger organizations: Business ($600) & Enterprise ($1,500) */}
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 sm:flex-row sm:items-center">
                 <div>
                   <div className="text-[14.5px] font-semibold text-[#0F172A]">
-                    Scale ·{' '}
-                    <span className="font-mono">{SITE_CONFIG.pricing.scale.price}</span>{' '}
+                    Business ·{' '}
+                    <span className="font-mono">{SITE_CONFIG.pricing.business.price}</span>{' '}
                     <span className="text-[12.5px] font-normal text-[#64748B]">one-time</span>
                   </div>
                   <p className="mt-1 text-[13px] text-[#475569]">
-                    51–100 activations with all Team &amp; Business features included.
+                    Up to 50 activations ($12/seat) with all Team features included.
                   </p>
                 </div>
-                <CheckoutButton tier="scale" label="Get Scale" compact />
+                <CheckoutButton tier="business" label="Get Business" compact />
               </div>
 
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 sm:flex-row sm:items-center">

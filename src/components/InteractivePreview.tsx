@@ -73,7 +73,7 @@ export function InteractivePreview() {
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-xs"
+          className="flex w-full rounded-lg border border-[#E2E8F0] bg-white p-0.5 text-xs sm:inline-flex sm:w-auto"
           role="tablist"
           aria-label="Preview mode"
         >
@@ -81,7 +81,7 @@ export function InteractivePreview() {
             [
               { id: 'original', label: 'Original' },
               { id: 'scrubbed', label: 'Scrubbed' },
-              { id: 'restored', label: 'AI Reply → Restored' },
+              { id: 'restored', label: 'AI → Restored' },
             ] as const
           ).map((tab) => {
             const selected = activeTab === tab.id;
@@ -92,7 +92,7 @@ export function InteractivePreview() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
-                className={`cursor-pointer rounded-md px-3 py-1.5 font-medium transition-colors ${
+                className={`flex-1 cursor-pointer rounded-md px-2.5 py-1.5 text-center font-medium transition-colors sm:flex-none sm:px-3 ${
                   selected
                     ? 'bg-[#0F172A] text-white'
                     : 'text-[#475569] hover:text-[#0F172A]'

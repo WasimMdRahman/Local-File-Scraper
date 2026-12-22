@@ -24,21 +24,21 @@ interface Env {
   DODO_API_KEY?: string;
   DODO_TEST_MODE?: string;
   DODO_SOLO_PRODUCT_ID?: string;
+  DODO_SMALL_TEAM_PRODUCT_ID?: string;
   DODO_TEAM_PRODUCT_ID?: string;
   DODO_BUSINESS_PRODUCT_ID?: string;
-  DODO_SCALE_PRODUCT_ID?: string;
   DODO_ENTERPRISE_PRODUCT_ID?: string;
   DODO_COMPANY_PRODUCT_ID?: string;
   POLAR_ORGANIZATION_ID?: string;
   POLAR_SOLO_BENEFIT_ID?: string;
+  POLAR_SMALL_TEAM_BENEFIT_ID?: string;
   POLAR_TEAM_BENEFIT_ID?: string;
   POLAR_BUSINESS_BENEFIT_ID?: string;
-  POLAR_SCALE_BENEFIT_ID?: string;
   POLAR_ENTERPRISE_BENEFIT_ID?: string;
   POLAR_COMPANY_BENEFIT_ID?: string;
 }
 
-type Tier = 'solo' | 'team' | 'business' | 'scale' | 'enterprise';
+type Tier = 'solo' | 'small_team' | 'team' | 'business' | 'enterprise';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -54,16 +54,16 @@ function resolveTierFromId(
   id: string | undefined,
   env: {
     solo?: string;
+    smallTeam?: string;
     team?: string;
     business?: string;
-    scale?: string;
     enterprise?: string;
   }
 ): Tier {
   if (id && env.enterprise && id === env.enterprise) return 'enterprise';
-  if (id && env.scale && id === env.scale) return 'scale';
   if (id && env.business && id === env.business) return 'business';
   if (id && env.team && id === env.team) return 'team';
+  if (id && env.smallTeam && id === env.smallTeam) return 'small_team';
   return 'solo';
 }
 
@@ -122,9 +122,9 @@ async function handleVerifyLicense(request: Request, env: Env): Promise<Response
 
       const tier = resolveTierFromId(data.product_id, {
         solo: env.DODO_SOLO_PRODUCT_ID,
+        smallTeam: env.DODO_SMALL_TEAM_PRODUCT_ID,
         team: env.DODO_TEAM_PRODUCT_ID,
         business: env.DODO_BUSINESS_PRODUCT_ID || env.DODO_COMPANY_PRODUCT_ID,
-        scale: env.DODO_SCALE_PRODUCT_ID,
         enterprise: env.DODO_ENTERPRISE_PRODUCT_ID,
       });
 
@@ -167,9 +167,9 @@ async function handleVerifyLicense(request: Request, env: Env): Promise<Response
 
       const tier = resolveTierFromId(data.benefit_id, {
         solo: env.POLAR_SOLO_BENEFIT_ID,
+        smallTeam: env.POLAR_SMALL_TEAM_BENEFIT_ID,
         team: env.POLAR_TEAM_BENEFIT_ID,
         business: env.POLAR_BUSINESS_BENEFIT_ID || env.POLAR_COMPANY_BENEFIT_ID,
-        scale: env.POLAR_SCALE_BENEFIT_ID,
         enterprise: env.POLAR_ENTERPRISE_BENEFIT_ID,
       });
 

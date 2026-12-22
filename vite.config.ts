@@ -11,12 +11,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'Redakt — Local PII Scrubber',
+        name: 'Redakt | Local PII Scrubber',
         short_name: 'Redakt',
         description:
           'Scrub sensitive client data from CSV, Excel, and text locally inside your browser. Works 100% offline.',
-        theme_color: '#141413',
-        background_color: '#FAFAF9',
+        theme_color: '#0F172A',
+        background_color: '#FFFFFF',
         display: 'standalone',
         scope: '/',
         start_url: '/app',

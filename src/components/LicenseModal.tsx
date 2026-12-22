@@ -25,7 +25,7 @@ function TierLink({
   price,
   onClose,
 }: {
-  tier: 'solo' | 'team' | 'business';
+  tier: 'solo' | 'smallTeam' | 'team';
   name: string;
   price: string;
   onClose: () => void;
@@ -235,21 +235,21 @@ export function LicenseModal({
                     onClose={onClose}
                   />
                   <TierLink
-                    tier="team"
-                    name="Team (2–10)"
-                    price={SITE_CONFIG.pricing.team.price}
+                    tier="smallTeam"
+                    name="Small (5)"
+                    price={SITE_CONFIG.pricing.smallTeam.price}
                     onClose={onClose}
                   />
                   <TierLink
-                    tier="business"
-                    name="Business (50)"
-                    price={SITE_CONFIG.pricing.business.price}
+                    tier="team"
+                    name="Team (15)"
+                    price={SITE_CONFIG.pricing.team.price}
                     onClose={onClose}
                   />
                 </div>
                 {import.meta.env.DEV && (
                   <p className="mt-3 font-mono text-[11px] text-[#64748B]">
-                    Dev keys: REDAKT-SOLO-DEMO · REDAKT-TEAM-DEMO · REDAKT-BUSINESS-DEMO
+                    Dev keys: REDAKT-SOLO-DEMO · REDAKT-SMALL-TEAM-DEMO · REDAKT-TEAM-DEMO
                   </p>
                 )}
               </div>
