@@ -5,6 +5,14 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "DODO_TEST_MODE": "true",
+    "DODO_SOLO_PRODUCT_ID": "pdt_0Nue9EDdM7CFxuzTFwuZK",
+    "DODO_SMALL_TEAM_PRODUCT_ID": "pdt_0Nue9YqPjcILxTYr01YjD",
+    "DODO_TEAM_PRODUCT_ID": "pdt_0Nue9lCKNvRBHuEB2A5Kh",
+    "DODO_BUSINESS_PRODUCT_ID": "pdt_0NueA0RYVppQRbm1pG45f",
+    "DODO_ENTERPRISE_PRODUCT_ID": "pdt_0NueAG8BiYKEzvNaF7k5K"
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
