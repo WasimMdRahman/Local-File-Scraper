@@ -46,6 +46,7 @@ import {
   type ParsedPayload,
 } from '../lib/fileParser';
 import { LicenseModal } from '../components/LicenseModal';
+import { BrandMark } from '../components/BrandMark';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -470,9 +471,7 @@ export function ScrubberApp() {
         <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-5">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold tracking-tight">
-              <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#141413] font-mono text-[11px] font-medium text-[#FAFAF9]">
-                R/
-              </span>
+              <BrandMark className="h-6 w-6" />
               <span>{SITE_CONFIG.name}</span>
             </Link>
             <span className="hidden h-4 w-px bg-[#E7E5E4] sm:inline-block" />

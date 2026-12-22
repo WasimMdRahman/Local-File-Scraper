@@ -1,4 +1,4 @@
-export type LicenseTier = 'free' | 'solo' | 'team' | 'company';
+export type LicenseTier = 'free' | 'solo' | 'team' | 'business' | 'scale' | 'enterprise';
 
 export interface LicenseState {
   tier: LicenseTier;
@@ -19,7 +19,9 @@ export function loadLicense(): LicenseState {
     if (
       parsed.tier === 'solo' ||
       parsed.tier === 'team' ||
-      parsed.tier === 'company'
+      parsed.tier === 'business' ||
+      parsed.tier === 'scale' ||
+      parsed.tier === 'enterprise'
     ) {
       return {
         tier: parsed.tier,
@@ -43,11 +45,22 @@ export function clearLicense(): LicenseState {
 }
 
 export function isProTier(tier: LicenseTier): boolean {
-  return tier === 'solo' || tier === 'team' || tier === 'company';
+  return (
+    tier === 'solo' ||
+    tier === 'team' ||
+    tier === 'business' ||
+    tier === 'scale' ||
+    tier === 'enterprise'
+  );
 }
 
 export function isTeamOrAbove(tier: LicenseTier): boolean {
-  return tier === 'team' || tier === 'company';
+  return (
+    tier === 'team' ||
+    tier === 'business' ||
+    tier === 'scale' ||
+    tier === 'enterprise'
+  );
 }
 
 function saveLicense(tier: LicenseTier, key: string): LicenseState {
@@ -86,8 +99,14 @@ export async function activateLicenseKey(
     if (upper === 'REDAKT-TEAM-DEMO') {
       return { ok: true, license: saveLicense('team', upper) };
     }
-    if (upper === 'REDAKT-COMPANY-DEMO') {
-      return { ok: true, license: saveLicense('company', upper) };
+    if (upper === 'REDAKT-BUSINESS-DEMO' || upper === 'REDAKT-COMPANY-DEMO') {
+      return { ok: true, license: saveLicense('business', upper) };
+    }
+    if (upper === 'REDAKT-SCALE-DEMO') {
+      return { ok: true, license: saveLicense('scale', upper) };
+    }
+    if (upper === 'REDAKT-ENTERPRISE-DEMO') {
+      return { ok: true, license: saveLicense('enterprise', upper) };
     }
   }
 

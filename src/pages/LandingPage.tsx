@@ -1,96 +1,123 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, ShieldCheck, WifiOff } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { InteractivePreview } from '../components/InteractivePreview';
+import { BrandMark } from '../components/BrandMark';
+
+type PaidTierKey = keyof typeof SITE_CONFIG.checkoutUrls;
+
+function CheckoutButton({
+  tier,
+  label,
+  primary = false,
+  compact = false,
+}: {
+  tier: PaidTierKey;
+  label: string;
+  primary?: boolean;
+  compact?: boolean;
+}) {
+  const url = SITE_CONFIG.checkoutUrls[tier];
+  const isExternal = url.startsWith('http://') || url.startsWith('https://');
+  const className = primary
+    ? 'inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#1E293B]'
+    : compact
+      ? 'inline-flex shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]'
+      : 'inline-flex w-full items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A] hover:bg-[#F8FAFC]';
+
+  if (isExternal) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
+        {label}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={`/app?upgrade=${tier}`} className={className}>
+      {label}
+    </Link>
+  );
+}
 
 const STEPS = [
   {
-    num: '01',
-    title: 'Drop a file or paste text',
-    body: 'Load any CSV, Excel (.xlsx), or plain-text snippet directly in your browser. Sensitive columns and patterns—emails, phone numbers, IBANs, SSNs, card numbers—are flagged automatically. Add custom client or company names in one line.',
+    step: 'Step 1',
+    title: 'Drop a spreadsheet or paste text',
+    body: 'Open any CSV, Excel (.xlsx), or plain-text snippet in your browser. Sensitive columns like emails, phone numbers, IBANs, SSNs, and card numbers are flagged right away, and you can add custom client names in one line.',
   },
   {
-    num: '02',
+    step: 'Step 2',
     title: 'Review and scrub locally',
-    body: 'Inspect every cell before anything leaves the screen. Toggle columns on or off, choose reversible tokens ([ORG_1]) or permanent redaction, then copy to your clipboard or download a clean spreadsheet.',
+    body: 'Check every flagged column before anything leaves your screen. Toggle columns on or off, pick reversible tokens like [ORG_1] or permanent redaction, then copy to your clipboard or download a clean file.',
   },
   {
-    num: '03',
+    step: 'Step 3',
     title: 'Restore the AI reply in one click',
-    body: 'Run your analysis in ChatGPT, Claude, or Gemini using the scrubbed data. Paste the AI response back into Redakt—your local session key swaps the original names and account numbers back instantly.',
+    body: 'Run your analysis in ChatGPT, Claude, or Gemini using the scrubbed data. Paste the reply back into Redakt and your local session map puts the real names and account numbers back instantly.',
   },
 ];
 
-const ARCHITECTURE_POINTS = [
-  {
-    num: '01',
-    title: 'Zero-upload execution',
-    body: 'Open DevTools (F12) → Network tab, or disconnect your Wi-Fi completely before testing. Parsing, detection, and scrubbing run locally—0 bytes leave your browser.',
-  },
-  {
-    num: '02',
-    title: 'Ephemeral session memory',
-    body: 'Token maps live strictly in temporary tab memory and clear automatically when you close or refresh the page unless you manually download a local keyfile.',
-  },
-  {
-    num: '03',
-    title: 'Offline-capable PWA',
-    body: 'Install Redakt onto your desktop once. Every future launch opens straight into the local workspace with no server dependency or account login.',
-  },
+const TECHNICAL_SPECS = [
+  { label: 'Where scrubbing runs', value: 'Inside your browser tab (JavaScript)' },
+  { label: 'File bytes uploaded', value: '0 bytes (no file-processing backend)' },
+  { label: 'Token lookup storage', value: 'Tab memory only (clears on close/refresh)' },
+  { label: 'Offline usage', value: 'Installable desktop PWA (works with Wi-Fi off)' },
+  { label: 'Supported formats', value: 'CSV, Excel (.xlsx / .xls), plain text' },
+  { label: 'License check', value: 'One-time online key check on activation' },
 ];
 
 const FAQS = [
   {
-    q: 'Does this automatically make my files GDPR or HIPAA compliant?',
-    a: 'No software tool alone grants legal compliance. Redakt is a deterministic local scrubbing utility that removes sensitive fields before you share data. You always review every flagged column and value before exporting.',
+    q: 'Does Redakt make my files GDPR or HIPAA compliant on its own?',
+    a: 'No tool can grant legal compliance by itself. Redakt is a local scrubbing utility that removes sensitive fields before you share data with AI tools. You should still review flagged columns before exporting.',
   },
   {
-    q: 'How do I know my files are not being uploaded?',
-    a: 'Open your browser DevTools (F12) → Network tab, or disconnect your Wi-Fi completely before testing. Parsing, detection, tokenization, and restoration all execute locally in browser memory.',
+    q: 'When does Redakt connect to the internet?',
+    a: 'Only once when you activate a paid license key (just the key string is checked, never your files). After activation, you can install Redakt as a desktop PWA and run it completely offline.',
   },
   {
-    q: 'How does the one-time license work without a subscription?',
-    a: 'After checkout you receive a license key by email. Paste it once inside the app to verify and unlock Pro features permanently on your device, and install the app locally as an offline desktop PWA.',
+    q: 'How does the one-time license work?',
+    a: 'After checkout, you receive a license key by email. Paste it once inside the app to unlock unlimited rows, Excel export, custom word rules, and 1-click AI restoration permanently on your device.',
   },
   {
     q: 'Can it handle large spreadsheets with 10,000+ rows?',
-    a: 'Yes. Redakt scrubs tens of thousands of rows locally inside your browser, previews the first 200 rows so the interface stays fast, and exports the complete scrubbed dataset on Copy or Download.',
+    a: 'Yes. Redakt processes tens of thousands of rows locally in your browser, previews the first 200 rows to keep scrolling fast, and includes the full scrubbed dataset when you copy or download.',
   },
   {
-    q: 'What if it does not fit my workflow? Do you offer refunds?',
-    a: 'Yes. Every paid license includes a 14-day refund policy. Email us with your order receipt within 14 days for a full refund, and the associated license key will be deactivated.',
+    q: 'Can I upgrade my license later if my team grows?',
+    a: `Yes. Email your existing license key to ${SITE_CONFIG.contactEmail} and we will send a one-time discount code for the full amount you already paid, so you only pay the difference.`,
+  },
+  {
+    q: 'Do you offer refunds if it does not fit my workflow?',
+    a: `Yes. Every paid license includes a 14-day refund window. Email ${SITE_CONFIG.contactEmail} with your receipt within 14 days for a full refund, and we will deactivate the key.`,
   },
 ];
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAF9] text-[#141413]">
+    <div className="min-h-screen bg-white text-[#0F172A]">
       {/* Navigation */}
-      <header className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-[#FAFAF9]/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
           <a href="#" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#141413] font-mono text-[11px] font-medium text-[#FAFAF9]"
-              aria-hidden="true"
-            >
-              R/
-            </span>
+            <BrandMark className="h-6 w-6" />
             <span>{SITE_CONFIG.name}</span>
           </a>
 
-          <nav className="flex items-center gap-6 text-[13.5px] text-[#57534E]">
-            <a href="#how-it-works" className="hidden transition-colors hover:text-[#141413] sm:inline">
+          <nav className="flex items-center gap-6 text-[13.5px] font-medium text-[#475569]">
+            <a href="#how-it-works" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
               How it works
             </a>
-            <a href="#privacy" className="hidden transition-colors hover:text-[#141413] sm:inline">
+            <a href="#privacy" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
               Local proof
             </a>
-            <a href="#pricing" className="transition-colors hover:text-[#141413]">
+            <a href="#pricing" className="transition-colors hover:text-[#0F172A]">
               Pricing
             </a>
             <Link
               to="/app"
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#141413] px-3.5 py-1.5 text-[13px] font-medium text-[#FAFAF9] transition-colors hover:bg-[#292524]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#1E293B]"
             >
               Open App
             </Link>
@@ -100,35 +127,35 @@ export function LandingPage() {
 
       <main>
         {/* Hero */}
-        <section className="mx-auto max-w-5xl px-6 pb-20 pt-16 sm:pt-24">
+        <section className="mx-auto max-w-5xl px-6 pb-20 pt-14 sm:pt-20">
           <div className="max-w-2xl">
-            <h1 className="text-[34px] font-semibold leading-[1.12] tracking-[-0.03em] text-[#141413] sm:text-[46px]">
+            <h1 className="text-[34px] font-bold leading-[1.14] tracking-[-0.03em] text-[#0F172A] sm:text-[46px]">
               Scrub client data locally before pasting into AI.
             </h1>
-            <p className="mt-5 text-[16.5px] leading-[1.6] text-[#57534E]">
-              Strip names, emails, phone numbers, and account IDs inside your browser—with zero
-              uploads. Replace them with reversible tokens, analyze in ChatGPT or Claude, and
+            <p className="mt-5 text-[16.5px] leading-[1.65] text-[#475569]">
+              Strip names, emails, phone numbers, and account IDs directly in your browser with
+              zero uploads. Swap them for reversible tokens, analyze in ChatGPT or Claude, and
               restore the real values in one click.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 to="/app"
-                className="inline-flex items-center gap-2 rounded-md bg-[#141413] px-5 py-2.5 text-[14px] font-medium text-[#FAFAF9] transition-colors hover:bg-[#292524]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#1E293B]"
               >
                 Try free in browser
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
                 href="#pricing"
-                className="inline-flex items-center rounded-md border border-[#D6D3D1] bg-white px-4 py-2.5 text-[14px] font-medium text-[#141413] transition-colors hover:border-[#A8A29E]"
+                className="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]"
               >
                 One-time license from {SITE_CONFIG.pricing.solo.price}
               </a>
             </div>
 
-            <p className="mt-4 font-mono text-[12px] text-[#78716C]">
-              No account required · Installable offline PWA · Pay once, no subscription
+            <p className="mt-4 text-[13px] text-[#64748B]">
+              No account needed · Works offline as a desktop PWA · Pay once, no subscription
             </p>
           </div>
 
@@ -136,249 +163,306 @@ export function LandingPage() {
         </section>
 
         {/* How it works */}
-        <section id="how-it-works" className="border-t border-[#E7E5E4] bg-white py-20">
+        <section id="how-it-works" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-20">
           <div className="mx-auto max-w-5xl px-6">
             <div className="max-w-xl">
-              <p className="font-mono text-[12px] uppercase tracking-wider text-[#78716C]">
-                Workflow
-              </p>
-              <h2 className="mt-2.5 text-[26px] font-semibold tracking-[-0.025em] text-[#141413] sm:text-[30px]">
-                Three steps. Nothing leaves your machine.
+              <h2 className="text-[26px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[30px]">
+                How Redakt works
               </h2>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#475569]">
+                Clean a spreadsheet in seconds, run your prompt in any AI chat, and swap the real
+                details back in before sending your work to a client.
+              </p>
             </div>
 
-            <div className="mt-12 grid gap-10 border-t border-[#E7E5E4] pt-10 md:grid-cols-3 md:gap-8">
-              {STEPS.map((step) => (
-                <div key={step.num}>
-                  <span className="font-mono text-[12px] font-medium text-[#78716C]">
-                    {step.num}
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {STEPS.map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-xl border border-[#E2E8F0] bg-white p-6"
+                >
+                  <span className="inline-block rounded-md bg-[#F0FDFA] px-2.5 py-1 text-[12px] font-semibold text-[#0F766E]">
+                    {item.step}
                   </span>
-                  <h3 className="mt-2 text-[16px] font-semibold tracking-[-0.01em] text-[#141413]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2.5 text-[14.5px] leading-[1.65] text-[#57534E]">{step.body}</p>
+                  <h3 className="mt-4 text-[16px] font-semibold text-[#0F172A]">{item.title}</h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[#475569]">{item.body}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Local-first proof */}
-        <section id="privacy" className="border-t border-[#E7E5E4] py-20">
+        {/* Local-first proof (Asymmetric 2-column split) */}
+        <section id="privacy" className="border-t border-[#E2E8F0] bg-white py-20">
           <div className="mx-auto max-w-5xl px-6">
-            <div className="max-w-xl">
-              <p className="font-mono text-[12px] uppercase tracking-wider text-[#78716C]">
-                Architecture
-              </p>
-              <h2 className="mt-2.5 text-[26px] font-semibold tracking-[-0.025em] text-[#141413] sm:text-[30px]">
-                Don&apos;t trust a privacy policy. Verify it in 10 seconds.
-              </h2>
-              <p className="mt-4 text-[15px] leading-[1.65] text-[#57534E]">
-                Most online redactors upload your spreadsheet to their server and promise to delete
-                it later. {SITE_CONFIG.name} has no file-processing backend at all.
-              </p>
-            </div>
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-6">
+                <h2 className="text-[26px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[30px]">
+                  Verify the zero-upload guarantee yourself
+                </h2>
+                <p className="mt-3.5 text-[15px] leading-[1.65] text-[#475569]">
+                  Most online redactors upload your file to a remote server and promise to delete it
+                  later. Redakt has no file-upload backend at all, so you can verify it in ten
+                  seconds:
+                </p>
 
-            <div className="mt-10 grid gap-8 border-t border-[#E7E5E4] pt-10 md:grid-cols-3">
-              {ARCHITECTURE_POINTS.map((point) => (
-                <div key={point.num}>
-                  <span className="font-mono text-[12px] font-medium text-[#78716C]">
-                    {point.num}
-                  </span>
-                  <h3 className="mt-2 text-[15.5px] font-semibold tracking-[-0.01em] text-[#141413]">
-                    {point.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-[1.65] text-[#57534E]">{point.body}</p>
+                <ol className="mt-6 space-y-3.5 text-[14.5px] text-[#334155]">
+                  <li className="flex items-start gap-3">
+                    <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                    <span>
+                      Open <strong className="font-semibold text-[#0F172A]">/app</strong> and turn
+                      off your Wi-Fi (or open DevTools → Network tab).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                    <span>
+                      Load a sample CSV or paste sensitive text, scrub it, and export the result.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                    <span>
+                      Confirm that <strong className="font-semibold text-[#0F172A]">0 bytes</strong>{' '}
+                      leave your browser. Closing the tab wipes the token map automatically.
+                    </span>
+                  </li>
+                </ol>
+              </div>
+
+              <div className="lg:col-span-6">
+                <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                  <div className="border-b border-[#E2E8F0] px-5 py-3 text-[12.5px] font-semibold text-[#0F172A]">
+                    Technical summary
+                  </div>
+                  <dl className="divide-y divide-[#E2E8F0] text-[13.5px]">
+                    {TECHNICAL_SPECS.map((spec) => (
+                      <div
+                        key={spec.label}
+                        className="flex flex-col justify-between gap-1 px-5 py-3 sm:flex-row sm:items-center sm:gap-4"
+                      >
+                        <dt className="text-[#64748B]">{spec.label}</dt>
+                        <dd className="font-medium text-[#0F172A] sm:text-right">{spec.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="border-t border-[#E7E5E4] bg-white py-20">
+        <section id="pricing" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-20">
           <div className="mx-auto max-w-5xl px-6">
             <div className="max-w-xl">
-              <p className="font-mono text-[12px] uppercase tracking-wider text-[#78716C]">
-                Pricing
-              </p>
-              <h2 className="mt-2.5 text-[26px] font-semibold tracking-[-0.025em] text-[#141413] sm:text-[30px]">
-                Pay once. Use offline forever.
+              <h2 className="text-[26px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[30px]">
+                Simple one-time licensing
               </h2>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#475569]">
+                Pay once based on how many people need Redakt. Every paid tier includes unlimited
+                rows, offline desktop install, and a 14-day refund window.
+              </p>
             </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {/* Free */}
-              <div className="flex flex-col justify-between rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] p-6">
-                <div>
-                  <div className="text-[14px] font-semibold text-[#141413]">Free</div>
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[32px] font-medium tracking-tight text-[#141413]">
-                      $0
-                    </span>
-                    <span className="text-[13px] text-[#78716C]">no signup</span>
-                  </div>
-                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#57534E]">
-                    Verify the workflow locally on sample files before paying a cent.
-                  </p>
-
-                  <ul className="mt-6 space-y-2.5 border-t border-[#E7E5E4] pt-5 text-[13.5px] text-[#44403C]">
-                    <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>3 built-in sample CSVs (first 25 rows)</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>Paste raw text up to 2,000 characters</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>Standard email, phone, card &amp; ID detection</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
-                      <span>100% local browser execution</span>
-                    </li>
-                  </ul>
+            {/* Free preview bar */}
+            <div className="mt-9 flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="text-[14px] font-semibold text-[#0F172A]">
+                  Free Preview · <span className="font-mono">$0</span>{' '}
+                  <span className="text-[12.5px] font-normal text-[#64748B]">no signup</span>
                 </div>
-
-                <Link
-                  to="/app"
-                  className="mt-8 inline-flex w-full items-center justify-center rounded-md border border-[#D6D3D1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#141413] transition-colors hover:border-[#A8A29E]"
-                >
-                  Try free in browser
-                </Link>
+                <p className="mt-1 text-[13.5px] text-[#475569]">
+                  Try it on 3 built-in sample CSVs (first 25 rows) or paste up to 2,000 characters
+                  of text before buying.
+                </p>
               </div>
+              <Link
+                to="/app"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]"
+              >
+                Try free in browser
+              </Link>
+            </div>
 
+            {/* Primary 3 paid tiers: Solo ($25), Team ($150), Business ($500) */}
+            <div className="mt-6 grid gap-6 md:grid-cols-3">
               {/* Solo */}
-              <div className="flex flex-col justify-between rounded-lg border-2 border-[#141413] bg-white p-6">
+              <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
                 <div>
-                  <div className="text-[14px] font-semibold text-[#141413]">Solo</div>
+                  <div className="text-[15px] font-semibold text-[#0F172A]">Solo</div>
                   <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[32px] font-medium tracking-tight text-[#141413]">
+                    <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
                       {SITE_CONFIG.pricing.solo.price}
                     </span>
-                    <span className="text-[13px] text-[#78716C]">one-time</span>
+                    <span className="text-[13px] text-[#64748B]">one-time</span>
                   </div>
-                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#57534E]">
-                    For consultants, analysts, freelancers, and engineers working with client data.
+                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
+                    For consultants, analysts, freelancers, and engineers working with client files.
                   </p>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-[#E7E5E4] pt-5 text-[13.5px] text-[#141413]">
+                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#334155]">
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
-                      <span>1 user · unlimited rows &amp; file sizes</span>
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>1 activation · unlimited rows &amp; file sizes</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>1-click Restore AI response (Unmask)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Excel (.xlsx), CSV &amp; plain-text export</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Custom word &amp; client-name rules</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Installable offline desktop PWA</span>
                     </li>
                   </ul>
                 </div>
 
-                <Link
-                  to="/app?upgrade=solo"
-                  className="mt-8 inline-flex w-full items-center justify-center rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] transition-colors hover:bg-[#292524]"
-                >
-                  Get Solo License
-                </Link>
+                <div className="mt-8">
+                  <CheckoutButton tier="solo" label="Get Solo License" />
+                </div>
               </div>
 
               {/* Team */}
-              <div className="flex flex-col justify-between rounded-lg border border-[#E7E5E4] bg-white p-6">
+              <div className="flex flex-col justify-between rounded-xl border-2 border-[#0F172A] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
                 <div>
-                  <div className="text-[14px] font-semibold text-[#141413]">Team</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[15px] font-semibold text-[#0F172A]">Team</span>
+                    <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
+                      Most popular
+                    </span>
+                  </div>
                   <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[32px] font-medium tracking-tight text-[#141413]">
+                    <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
                       {SITE_CONFIG.pricing.team.price}
                     </span>
-                    <span className="text-[13px] text-[#78716C]">one-time</span>
+                    <span className="text-[13px] text-[#64748B]">one-time</span>
                   </div>
-                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#57534E]">
+                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
                     For accounting firms, agencies, recruiters, and boutique consultancies.
                   </p>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-[#E7E5E4] pt-5 text-[13.5px] text-[#44403C]">
+                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#0F172A]">
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
-                      <span>Up to 10 team seats</span>
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>2–10 activations</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Everything in Solo</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Export &amp; share rule presets across staff</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Downloadable redaction summary log</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#141413]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                       <span>Company invoice &amp; VAT/GST receipt</span>
                     </li>
                   </ul>
                 </div>
 
-                <Link
-                  to="/app?upgrade=team"
-                  className="mt-8 inline-flex w-full items-center justify-center rounded-md border border-[#141413] bg-white px-4 py-2 text-[13.5px] font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-[#FAFAF9]"
-                >
-                  Get Team License
-                </Link>
+                <div className="mt-8">
+                  <CheckoutButton tier="team" label="Get Team License" primary />
+                </div>
+              </div>
+
+              {/* Business */}
+              <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
+                <div>
+                  <div className="text-[15px] font-semibold text-[#0F172A]">Business</div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
+                      {SITE_CONFIG.pricing.business.price}
+                    </span>
+                    <span className="text-[13px] text-[#64748B]">one-time</span>
+                  </div>
+                  <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
+                    For growing firms, multi-department ops teams, and regional practices.
+                  </p>
+
+                  <ul className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5 text-[13.5px] text-[#334155]">
+                    <li className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>11–50 activations</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>Everything in Team</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>Single license key for firm-wide rollout</span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                      <span>Direct setup help via email</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="mt-8">
+                  <CheckoutButton tier="business" label="Get Business License" />
+                </div>
               </div>
             </div>
 
-            {/* Company / Self-hosted strip */}
-            <div className="mt-6 flex flex-col justify-between gap-4 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] px-6 py-5 sm:flex-row sm:items-center">
-              <div>
-                <div className="text-[14.5px] font-semibold text-[#141413]">
-                  Company &amp; Self-Hosted —{' '}
-                  <span className="font-mono font-medium">{SITE_CONFIG.pricing.company.price}</span>{' '}
-                  <span className="text-[13px] font-normal text-[#78716C]">one-time</span>
+            {/* Larger organizations: Scale ($1,000) & Enterprise ($2,000) */}
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 sm:flex-row sm:items-center">
+                <div>
+                  <div className="text-[14.5px] font-semibold text-[#0F172A]">
+                    Scale ·{' '}
+                    <span className="font-mono">{SITE_CONFIG.pricing.scale.price}</span>{' '}
+                    <span className="text-[12.5px] font-normal text-[#64748B]">one-time</span>
+                  </div>
+                  <p className="mt-1 text-[13px] text-[#475569]">
+                    51–100 activations with all Team &amp; Business features included.
+                  </p>
                 </div>
-                <p className="mt-1 text-[13.5px] text-[#57534E]">
-                  Unlimited company seats plus a standalone offline static bundle you can host on
-                  your internal intranet.
-                </p>
+                <CheckoutButton tier="scale" label="Get Scale" compact />
               </div>
-              <Link
-                to="/app?upgrade=company"
-                className="inline-flex shrink-0 items-center justify-center rounded-md border border-[#D6D3D1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#141413] transition-colors hover:border-[#A8A29E]"
-              >
-                Get Company License
-              </Link>
+
+              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 sm:flex-row sm:items-center">
+                <div>
+                  <div className="text-[14.5px] font-semibold text-[#0F172A]">
+                    Enterprise &amp; Self-Hosted ·{' '}
+                    <span className="font-mono">{SITE_CONFIG.pricing.enterprise.price}</span>{' '}
+                    <span className="text-[12.5px] font-normal text-[#64748B]">one-time</span>
+                  </div>
+                  <p className="mt-1 text-[13px] text-[#475569]">
+                    Unlimited seats plus a standalone offline static bundle for your intranet.
+                  </p>
+                </div>
+                <CheckoutButton tier="enterprise" label="Get Enterprise" compact />
+              </div>
             </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section className="border-t border-[#E7E5E4] py-20">
+        <section className="border-t border-[#E2E8F0] bg-white py-20">
           <div className="mx-auto max-w-5xl px-6">
-            <p className="font-mono text-[12px] uppercase tracking-wider text-[#78716C]">FAQ</p>
-            <h2 className="mt-2.5 text-[24px] font-semibold tracking-[-0.02em] text-[#141413]">
-              Straight answers
+            <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              Frequently asked questions
             </h2>
 
-            <div className="mt-8 max-w-2xl divide-y divide-[#E7E5E4] border-t border-[#E7E5E4]">
+            <div className="mt-8 grid gap-x-10 gap-y-8 border-t border-[#E2E8F0] pt-8 md:grid-cols-2">
               {FAQS.map((item) => (
-                <div key={item.q} className="py-6">
-                  <h3 className="text-[15px] font-semibold text-[#141413]">{item.q}</h3>
-                  <p className="mt-2 text-[14px] leading-[1.65] text-[#57534E]">{item.a}</p>
+                <div key={item.q}>
+                  <h3 className="text-[15px] font-semibold text-[#0F172A]">{item.q}</h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[#475569]">{item.a}</p>
                 </div>
               ))}
             </div>
@@ -387,29 +471,69 @@ export function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E7E5E4] bg-white py-10">
-        <div className="mx-auto flex max-w-5xl flex-col justify-between gap-4 px-6 text-[13px] text-[#78716C] sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2.5">
-            <span className="font-semibold text-[#141413]">{SITE_CONFIG.name}</span>
-            <span>·</span>
-            <span>100% client-side data scrubber.</span>
+      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-12">
+        <div className="mx-auto max-w-5xl px-6">
+          <div className="grid gap-8 sm:grid-cols-3">
+            <div>
+              <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#0F172A]">
+                <BrandMark className="h-6 w-6" />
+                <span>{SITE_CONFIG.name}</span>
+              </div>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-[#64748B]">
+                Local browser-side PII scrubber for CSV, Excel, and plain text. Your files never
+                leave your machine.
+              </p>
+            </div>
+
+            <div className="text-[13.5px]">
+              <div className="font-semibold text-[#0F172A]">Product</div>
+              <ul className="mt-3 space-y-2 text-[#475569]">
+                <li>
+                  <Link to="/app" className="hover:text-[#0F172A]">
+                    Open Scrubber App
+                  </Link>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-[#0F172A]">
+                    How it works
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="hover:text-[#0F172A]">
+                    Pricing
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="text-[13.5px]">
+              <div className="font-semibold text-[#0F172A]">Support &amp; Legal</div>
+              <ul className="mt-3 space-y-2 text-[#475569]">
+                <li>
+                  <a
+                    href={`mailto:${SITE_CONFIG.contactEmail}`}
+                    className="hover:text-[#0F172A]"
+                  >
+                    {SITE_CONFIG.contactEmail}
+                  </a>
+                </li>
+                <li>
+                  <Link to="/terms" className="hover:text-[#0F172A]">
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="hover:text-[#0F172A]">
+                    Privacy Policy
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link to="/app" className="transition-colors hover:text-[#141413]">
-              Open App
-            </Link>
-            <a href="#pricing" className="transition-colors hover:text-[#141413]">
-              Pricing
-            </a>
-            <Link to="/terms" className="transition-colors hover:text-[#141413]">
-              Terms
-            </Link>
-            <Link to="/privacy" className="transition-colors hover:text-[#141413]">
-              Privacy
-            </Link>
-            <a href={`mailto:${SITE_CONFIG.contactEmail}`} className="transition-colors hover:text-[#141413]">
-              Contact
-            </a>
+
+          <div className="mt-10 flex flex-col justify-between gap-2 border-t border-[#E2E8F0] pt-6 text-[12.5px] text-[#64748B] sm:flex-row">
+            <span>© {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.</span>
+            <span>Questions or upgrades? Email {SITE_CONFIG.contactEmail}</span>
           </div>
         </div>
       </footer>
