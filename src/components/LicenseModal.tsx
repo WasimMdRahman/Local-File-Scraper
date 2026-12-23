@@ -4,6 +4,7 @@ import { ArrowUpRight, X, Check, Download } from 'lucide-react';
 import {
   activateLicenseKey,
   clearLicense,
+  formatTierName,
   isProTier,
   type LicenseState,
 } from '../lib/license';
@@ -122,7 +123,7 @@ export function LicenseModal({
                   <span className="text-[13px] font-medium text-[#475569]">Current plan</span>
                   <span className="inline-flex items-center gap-1 font-mono text-[12px] font-medium uppercase text-[#0F172A]">
                     <Check className="h-3.5 w-3.5 text-[#0F766E]" />
-                    {license.tier}
+                    {formatTierName(license.tier)}
                   </span>
                 </div>
                 {license.key && (
@@ -144,9 +145,9 @@ export function LicenseModal({
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                   <p className="text-[12px] leading-relaxed text-[#64748B]">
-                    Upgrading from {license.tier.replace('_', ' ')}? Email{' '}
+                    Upgrading from {formatTierName(license.tier)}? Email{' '}
                     <a
-                      href={`mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent('Upgrade Redakt License')}&body=${encodeURIComponent(`Hi,\n\nI would like to upgrade my Redakt ${license.tier} license (${license.key || 'paste key here'}) to a higher tier. Please send me a discount code for the amount I already paid.\n`)}`}
+                      href={`mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent('Upgrade Redakt License')}&body=${encodeURIComponent(`Hi,\n\nI would like to upgrade my Redakt ${formatTierName(license.tier)} license (${license.key || 'paste key here'}) to a higher tier. Please send me a discount code for the amount I already paid.\n`)}`}
                       className="font-medium text-[#0F172A] underline underline-offset-2"
                     >
                       {SITE_CONFIG.contactEmail}

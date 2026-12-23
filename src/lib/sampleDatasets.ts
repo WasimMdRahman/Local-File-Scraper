@@ -31,8 +31,8 @@ const CITIES = [
 const COUNTRIES = ['USA', 'USA', 'USA', 'USA', 'India', 'India', 'UK', 'Netherlands'];
 
 const COMPANIES = [
-  'Northwind Logistics Ltd', 'Harborview Medical Group', 'Kestrel Advisory Partners',
-  'Alder & Finch LLP', 'Meridian Cloud Systems', 'Redwood BioLabs',
+  'Brampton Freight Co.', 'Oakridge Dental Clinic', 'Alder & Stone Accounting',
+  'Mercer & Co. Tax Advisory', 'Meridian Cloud Systems', 'Redwood BioLabs',
   'Summit Retail Holdings', 'Bayside Dental Partners', 'Cobalt Freight Corp',
   'Vanguard Health Ops', 'Cinder Analytics Inc', 'Lumen Energy Services',
 ];

@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '../config';
 import { BrandMark } from '../components/BrandMark';
 import {
   activateLicenseKey,
+  formatTierName,
   isProTier,
   loadLicense,
   type LicenseState,
@@ -113,7 +114,7 @@ export function WelcomePage() {
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-7 shadow-xs">
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#0F172A]">
             {fromCheckout
-              ? `Welcome to ${SITE_CONFIG.name}${planParam ? ` ${planParam.charAt(0).toUpperCase() + planParam.slice(1)}` : ''}`
+              ? `Welcome to ${SITE_CONFIG.name}${planParam ? ` ${formatTierName(planParam)}` : ''}`
               : `Activate your ${SITE_CONFIG.name} license`}
           </h1>
           <p className="mt-2 text-[14px] leading-relaxed text-[#475569]">
@@ -131,7 +132,7 @@ export function WelcomePage() {
               {isPro && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase text-[#047857]">
                   <Check className="h-3.5 w-3.5" />
-                  {license.tier} active
+                  {formatTierName(license.tier)} active
                 </span>
               )}
             </div>

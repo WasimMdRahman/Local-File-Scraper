@@ -19,6 +19,7 @@ import { SITE_CONFIG } from '../config';
 import {
   FREE_MAX_CHARS,
   FREE_MAX_ROWS,
+  formatTierName,
   isProTier,
   isTeamOrAbove,
   loadLicense,
@@ -472,7 +473,7 @@ export function ScrubberApp() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#141413]">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* Top Bar */}
       <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white">
         <div className="flex h-14 w-full items-center justify-between gap-2 px-3 sm:px-5">
@@ -486,7 +487,7 @@ export function ScrubberApp() {
               <span
                 className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-[#0F766E]' : 'bg-[#D97706]'}`}
               />
-              {isOnline ? 'Local · 0 B uploaded' : 'Offline mode active'}
+              {isOnline ? 'Local Â· 0 B uploaded' : 'Offline mode active'}
             </span>
           </div>
 
@@ -551,7 +552,7 @@ export function ScrubberApp() {
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
-              <span className="capitalize">{isPro ? `${license.tier}` : 'Unlock Pro'}</span>
+              <span>{isPro ? formatTierName(license.tier) : 'Unlock Pro'}</span>
             </button>
           </div>
         </div>
@@ -641,17 +642,17 @@ export function ScrubberApp() {
             <div>
             {/* Mode */}
             <div>
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                 Replacement mode
               </div>
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-1 text-[12.5px]">
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-[12.5px]">
                 <button
                   type="button"
                   onClick={() => setMode('token')}
                   className={`cursor-pointer rounded py-1.5 font-medium transition-colors ${
                     mode === 'token'
-                      ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                      : 'text-[#57534E] hover:text-[#141413]'
+                      ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   Tokens
@@ -661,14 +662,14 @@ export function ScrubberApp() {
                   onClick={() => setMode('redact')}
                   className={`cursor-pointer rounded py-1.5 font-medium transition-colors ${
                     mode === 'redact'
-                      ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                      : 'text-[#57534E] hover:text-[#141413]'
+                      ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   Redact
                 </button>
               </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#78716C]">
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#64748B]">
                 {mode === 'token'
                   ? 'Replaces with [ORG_1], [EMAIL_1] so you can restore AI output.'
                   : 'Replaces permanently with [REDACTED].'}
@@ -676,9 +677,9 @@ export function ScrubberApp() {
             </div>
 
             {/* Pattern Detectors */}
-            <div className="mt-6 border-t border-[#E7E5E4] pt-5">
+            <div className="mt-6 border-t border-[#E2E8F0] pt-5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                   Auto-detect patterns
                 </span>
                 <button
@@ -687,7 +688,7 @@ export function ScrubberApp() {
                     setAddingPattern((v) => !v);
                     setNewPatternError(null);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E7E5E4] bg-[#FAFAF9] px-2 py-0.5 text-[11.5px] font-medium text-[#141413] transition-colors hover:border-[#141413]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]"
                 >
                   <Plus className="h-3 w-3" />
                   {addingPattern ? 'Cancel' : 'Add'}
@@ -697,14 +698,14 @@ export function ScrubberApp() {
               {addingPattern && (
                 <form
                   onSubmit={handleAddCustomPattern}
-                  className="mt-3 space-y-2 rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-3"
+                  className="mt-3 space-y-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3"
                 >
                   <input
                     type="text"
                     value={newPatternName}
                     onChange={(e) => setNewPatternName(e.target.value)}
                     placeholder="Field name (e.g. Employee ID)"
-                    className="w-full rounded border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F172A] focus:outline-none"
                     autoFocus
                   />
                   <div className="flex gap-1.5">
@@ -713,16 +714,16 @@ export function ScrubberApp() {
                       value={newPatternPrefix}
                       onChange={(e) => setNewPatternPrefix(e.target.value)}
                       placeholder="Tag (EMP_ID)"
-                      className="w-24 rounded border border-[#D6D3D1] bg-white px-2 py-1.5 font-mono text-[11.5px] uppercase text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                      className="w-24 rounded border border-[#CBD5E1] bg-white px-2 py-1.5 font-mono text-[11.5px] uppercase text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F172A] focus:outline-none"
                     />
-                    <div className="grid flex-1 grid-cols-2 rounded border border-[#D6D3D1] bg-white p-0.5 text-[11px]">
+                    <div className="grid flex-1 grid-cols-2 rounded border border-[#CBD5E1] bg-white p-0.5 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setNewPatternKind('simple')}
                         className={`cursor-pointer rounded py-1 font-medium ${
                           newPatternKind === 'simple'
-                            ? 'bg-[#141413] text-[#FAFAF9]'
-                            : 'text-[#57534E]'
+                            ? 'bg-[#0F172A] text-[#F8FAFC]'
+                            : 'text-[#475569]'
                         }`}
                       >
                         Simple
@@ -732,8 +733,8 @@ export function ScrubberApp() {
                         onClick={() => setNewPatternKind('regex')}
                         className={`cursor-pointer rounded py-1 font-medium ${
                           newPatternKind === 'regex'
-                            ? 'bg-[#141413] text-[#FAFAF9]'
-                            : 'text-[#57534E]'
+                            ? 'bg-[#0F172A] text-[#F8FAFC]'
+                            : 'text-[#475569]'
                         }`}
                       >
                         Regex
@@ -747,9 +748,9 @@ export function ScrubberApp() {
                     placeholder={
                       newPatternKind === 'simple' ? 'EMP-#### or CA-@@@-#####' : '\\bEMP-\\d{4}\\b'
                     }
-                    className="w-full rounded border border-[#D6D3D1] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:outline-none"
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F172A] focus:outline-none"
                   />
-                  <p className="font-mono text-[10.5px] leading-snug text-[#78716C]">
+                  <p className="font-mono text-[10.5px] leading-snug text-[#64748B]">
                     {newPatternKind === 'simple'
                       ? '# = digit, @ = letter, * = letter/digit'
                       : 'Standard JS regular expression'}
@@ -759,7 +760,7 @@ export function ScrubberApp() {
                   )}
                   <button
                     type="submit"
-                    className="w-full cursor-pointer rounded bg-[#141413] py-1.5 text-[12px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                    className="w-full cursor-pointer rounded bg-[#0F172A] py-1.5 text-[12px] font-medium text-[#F8FAFC] hover:bg-[#1E293B]"
                   >
                     Save pattern
                   </button>
@@ -770,7 +771,7 @@ export function ScrubberApp() {
                 {PATTERN_DEFINITIONS.map((def) => (
                   <label
                     key={def.id}
-                    className="flex cursor-pointer items-center justify-between text-[13px] text-[#44403C]"
+                    className="flex cursor-pointer items-center justify-between text-[13px] text-[#334155]"
                   >
                     <span className="flex items-center gap-2">
                       <input
@@ -782,18 +783,18 @@ export function ScrubberApp() {
                             [def.id]: e.target.checked,
                           }))
                         }
-                        className="h-3.5 w-3.5 accent-[#141413]"
+                        className="h-3.5 w-3.5 accent-[#0F172A]"
                       />
                       <span>{def.label}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-[#A8A29E]">[{def.prefix}]</span>
+                    <span className="font-mono text-[11px] text-[#94A3B8]">[{def.prefix}]</span>
                   </label>
                 ))}
 
                 {customPatterns.map((cp) => (
                   <div
                     key={cp.id}
-                    className="flex items-center justify-between gap-2 text-[13px] text-[#44403C]"
+                    className="flex items-center justify-between gap-2 text-[13px] text-[#334155]"
                   >
                     <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                       <input
@@ -806,20 +807,20 @@ export function ScrubberApp() {
                             )
                           )
                         }
-                        className="h-3.5 w-3.5 shrink-0 accent-[#141413]"
+                        className="h-3.5 w-3.5 shrink-0 accent-[#0F172A]"
                       />
                       <span className="truncate" title={`${cp.name} (${cp.pattern})`}>
                         {cp.name}
                       </span>
                     </label>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-[#78716C]">[{cp.prefix}]</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">[{cp.prefix}]</span>
                       <button
                         type="button"
                         onClick={() =>
                           setCustomPatterns((prev) => prev.filter((item) => item.id !== cp.id))
                         }
-                        className="cursor-pointer text-[#A8A29E] hover:text-[#141413]"
+                        className="cursor-pointer text-[#94A3B8] hover:text-[#0F172A]"
                         aria-label={`Remove ${cp.name}`}
                       >
                         <Trash2 className="h-3 w-3" />
@@ -831,13 +832,13 @@ export function ScrubberApp() {
             </div>
 
             {/* Custom Terms */}
-            <div className="mt-6 border-t border-[#E7E5E4] pt-5">
+            <div className="mt-6 border-t border-[#E2E8F0] pt-5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                   Custom words
                 </span>
                 {!isPro && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#78716C]">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#64748B]">
                     <Lock className="h-3 w-3" /> Pro
                   </span>
                 )}
@@ -848,14 +849,14 @@ export function ScrubberApp() {
                   type="text"
                   value={newRuleTerm}
                   onChange={(e) => setNewRuleTerm(e.target.value)}
-                  placeholder="Client or project name…"
-                  className="w-full rounded-md border border-[#D6D3D1] bg-[#FAFAF9] px-2.5 py-1.5 text-[12.5px] text-[#141413] placeholder:text-[#A8A29E] focus:border-[#141413] focus:bg-white focus:outline-none"
+                  placeholder="Client or project nameâ€¦"
+                  className="w-full rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F172A] focus:bg-white focus:outline-none"
                 />
                 <div className="flex gap-1.5">
                   <select
                     value={newRuleLabel}
                     onChange={(e) => setNewRuleLabel(e.target.value)}
-                    className="rounded-md border border-[#D6D3D1] bg-white px-2 py-1.5 font-mono text-[11.5px] text-[#44403C] focus:border-[#141413] focus:outline-none"
+                    className="rounded-md border border-[#CBD5E1] bg-white px-2 py-1.5 font-mono text-[11.5px] text-[#334155] focus:border-[#0F172A] focus:outline-none"
                   >
                     <option value="ORG">ORG</option>
                     <option value="CLIENT">CLIENT</option>
@@ -865,7 +866,7 @@ export function ScrubberApp() {
                   </select>
                   <button
                     type="submit"
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#141413]"
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#0F172A]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add rule
@@ -878,11 +879,11 @@ export function ScrubberApp() {
                   {customRules.map((rule) => (
                     <li
                       key={rule.id}
-                      className="flex items-center justify-between rounded border border-[#E7E5E4] bg-[#FAFAF9] px-2.5 py-1.5 text-[12px]"
+                      className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[12px]"
                     >
-                      <span className="truncate text-[#141413]">{rule.term}</span>
+                      <span className="truncate text-[#0F172A]">{rule.term}</span>
                       <span className="ml-2 flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-[10.5px] text-[#78716C]">
+                        <span className="font-mono text-[10.5px] text-[#64748B]">
                           [{rule.label}]
                         </span>
                         <button
@@ -890,7 +891,7 @@ export function ScrubberApp() {
                           onClick={() =>
                             setCustomRules((prev) => prev.filter((r) => r.id !== rule.id))
                           }
-                          className="cursor-pointer text-[#A8A29E] hover:text-[#141413]"
+                          className="cursor-pointer text-[#94A3B8] hover:text-[#0F172A]"
                           aria-label={`Remove ${rule.term}`}
                         >
                           <Trash2 className="h-3 w-3" />
@@ -906,17 +907,17 @@ export function ScrubberApp() {
                 <button
                   type="button"
                   onClick={handleExportRules}
-                  className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                  className="cursor-pointer text-[#475569] underline underline-offset-4 hover:text-[#0F172A]"
                 >
                   Export rules
                 </button>
-                <span className="text-[#D6D3D1]">·</span>
+                <span className="text-[#CBD5E1]">Â·</span>
                 <button
                   type="button"
                   onClick={() =>
                     isTeam ? rulesImportRef.current?.click() : setLicenseModalOpen(true)
                   }
-                  className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                  className="cursor-pointer text-[#475569] underline underline-offset-4 hover:text-[#0F172A]"
                 >
                   Import rules
                 </button>
@@ -935,12 +936,12 @@ export function ScrubberApp() {
             </div>
             </div>
 
-            <div className="mt-8 flex items-center gap-3 border-t border-[#E7E5E4] pt-4 text-[11.5px] text-[#78716C]">
-              <Link to="/terms" className="hover:text-[#141413]">
+            <div className="mt-8 flex items-center gap-3 border-t border-[#E2E8F0] pt-4 text-[11.5px] text-[#64748B]">
+              <Link to="/terms" className="hover:text-[#0F172A]">
                 Terms &amp; Limits
               </Link>
-              <span>·</span>
-              <Link to="/privacy" className="hover:text-[#141413]">
+              <span>Â·</span>
+              <Link to="/privacy" className="hover:text-[#0F172A]">
                 Privacy
               </Link>
             </div>
@@ -981,17 +982,17 @@ export function ScrubberApp() {
                   }}
                   className={`w-full max-w-xl rounded-lg border border-dashed p-10 text-center transition-colors ${
                     dragActive
-                      ? 'border-[#141413] bg-white'
-                      : 'border-[#D6D3D1] bg-white hover:border-[#A8A29E]'
+                      ? 'border-[#0F172A] bg-white'
+                      : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8]'
                   }`}
                 >
-                  <Upload className="mx-auto h-6 w-6 text-[#57534E]" />
-                  <h1 className="mt-4 text-[17px] font-semibold text-[#141413]">
+                  <Upload className="mx-auto h-6 w-6 text-[#475569]" />
+                  <h1 className="mt-4 text-[17px] font-semibold text-[#0F172A]">
                     {isPro
                       ? 'Drop a CSV, Excel, or text file here'
                       : 'Try Redakt locally in your browser'}
                   </h1>
-                  <p className="mt-1.5 text-[13.5px] text-[#57534E]">
+                  <p className="mt-1.5 text-[13.5px] text-[#475569]">
                     {isPro
                       ? 'Processed locally in your browser memory. Nothing is uploaded.'
                       : 'Use a sample dataset below or paste text to test. Activate a license to upload your own files.'}
@@ -1003,7 +1004,7 @@ export function ScrubberApp() {
                       onClick={() =>
                         isPro ? fileInputRef.current?.click() : setLicenseModalOpen(true)
                       }
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#0F172A] px-4 py-2 text-[13.5px] font-medium text-[#F8FAFC] hover:bg-[#1E293B]"
                     >
                       {isPro ? (
                         <FileSpreadsheet className="h-4 w-4" />
@@ -1015,7 +1016,7 @@ export function ScrubberApp() {
                     <button
                       type="button"
                       onClick={handleStartPlainText}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#D6D3D1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#0F172A] hover:border-[#94A3B8]"
                     >
                       <FileText className="h-4 w-4" />
                       Paste raw text
@@ -1024,29 +1025,29 @@ export function ScrubberApp() {
                 </div>
 
                 {/* Sample Datasets Picker (only shown before a file is loaded) */}
-                <div className="mt-6 w-full max-w-xl rounded-lg border border-[#E7E5E4] bg-white">
-                  <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#78716C]">
+                <div className="mt-6 w-full max-w-xl rounded-lg border border-[#E2E8F0] bg-white">
+                  <div className="border-b border-[#E2E8F0] px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#64748B]">
                     Or try a sample CSV (1,000 rows each)
                   </div>
-                  <div className="divide-y divide-[#F0EFEA]">
+                  <div className="divide-y divide-[#F1F5F9]">
                     {SAMPLE_DATASETS.map((ds) => (
                       <div
                         key={ds.id}
                         className="flex items-center justify-between gap-4 px-4 py-3 text-left"
                       >
                         <div className="min-w-0">
-                          <div className="text-[13.5px] font-medium text-[#141413]">
+                          <div className="text-[13.5px] font-medium text-[#0F172A]">
                             {ds.title}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11.5px] text-[#78716C]">
-                            {ds.fileName} · {ds.rowsCount.toLocaleString()} rows · {ds.columnsCount}{' '}
+                          <div className="mt-0.5 font-mono text-[11.5px] text-[#64748B]">
+                            {ds.fileName} Â· {ds.rowsCount.toLocaleString()} rows Â· {ds.columnsCount}{' '}
                             cols
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => applyPayload(ds.generate())}
-                          className="shrink-0 cursor-pointer rounded-md border border-[#D6D3D1] bg-[#FAFAF9] px-3 py-1.5 text-[12.5px] font-medium text-[#141413] transition-colors hover:border-[#141413] hover:bg-white"
+                          className="shrink-0 cursor-pointer rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A] hover:bg-white"
                         >
                           Use
                         </button>
@@ -1059,31 +1060,31 @@ export function ScrubberApp() {
               /* Table Scrubber View */
               <div className="flex flex-1 flex-col space-y-4">
                 {/* Action Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-[13px] font-medium text-[#141413]">
+                    <span className="font-mono text-[13px] font-medium text-[#0F172A]">
                       {payload.fileName}
                     </span>
-                    <span className="text-[#D6D3D1]">·</span>
-                    <span className="font-mono text-[12px] text-[#78716C]">
+                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="font-mono text-[12px] text-[#64748B]">
                       {tableResult.stats.processedRows}
                       {tableResult.stats.truncated ? ` / ${tableResult.stats.totalRows}` : ''} rows
                     </span>
-                    <span className="text-[#D6D3D1]">·</span>
-                    <span className="font-mono text-[12px] text-[#57534E]">
+                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="font-mono text-[12px] text-[#475569]">
                       {tableResult.stats.cellsScrubbed} cells scrubbed
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-md border border-[#E7E5E4] bg-[#FAFAF9] p-0.5 text-[12px]">
+                    <div className="inline-flex rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[12px]">
                       <button
                         type="button"
                         onClick={() => setTableView('scrubbed')}
                         className={`cursor-pointer rounded px-2.5 py-1 font-medium ${
                           tableView === 'scrubbed'
-                            ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                            : 'text-[#57534E]'
+                            ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                            : 'text-[#475569]'
                         }`}
                       >
                         Scrubbed
@@ -1093,8 +1094,8 @@ export function ScrubberApp() {
                         onClick={() => setTableView('original')}
                         className={`cursor-pointer rounded px-2.5 py-1 font-medium ${
                           tableView === 'original'
-                            ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                            : 'text-[#57534E]'
+                            ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                            : 'text-[#475569]'
                         }`}
                       >
                         Original
@@ -1109,7 +1110,7 @@ export function ScrubberApp() {
                           'csv-copy'
                         )
                       }
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#141413] px-3 py-1.5 text-[12.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0F172A] px-3 py-1.5 text-[12.5px] font-medium text-[#F8FAFC] hover:bg-[#1E293B]"
                     >
                       {copiedId === 'csv-copy' ? (
                         <>
@@ -1132,7 +1133,7 @@ export function ScrubberApp() {
                           'text/csv;charset=utf-8'
                         );
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#94A3B8]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       .csv
@@ -1152,16 +1153,16 @@ export function ScrubberApp() {
                           payload.fileName
                         );
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#94A3B8]"
                     >
-                      {!isPro && <Lock className="h-3 w-3 text-[#78716C]" />}
+                      {!isPro && <Lock className="h-3 w-3 text-[#64748B]" />}
                       .xlsx
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setPayload(null)}
-                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#78716C] hover:text-[#141413]"
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#64748B] hover:text-[#0F172A]"
                       title="Clear file"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -1171,15 +1172,15 @@ export function ScrubberApp() {
 
                 {/* Free Tier Truncation Notice */}
                 {tableResult.stats.truncated && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E7E5E4] bg-white px-4 py-2.5 text-[13px]">
-                    <span className="text-[#44403C]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white px-4 py-2.5 text-[13px]">
+                    <span className="text-[#334155]">
                       Free tier scrubbed the first <strong>{FREE_MAX_ROWS}</strong> of{' '}
                       <strong>{tableResult.stats.totalRows}</strong> rows.
                     </span>
                     <button
                       type="button"
                       onClick={() => setLicenseModalOpen(true)}
-                      className="cursor-pointer font-medium text-[#141413] underline underline-offset-4"
+                      className="cursor-pointer font-medium text-[#0F172A] underline underline-offset-4"
                     >
                       Unlock unlimited rows ({SITE_CONFIG.pricing.solo.price} once)
                     </button>
@@ -1187,9 +1188,9 @@ export function ScrubberApp() {
                 )}
 
                 {/* Column Toggle Strip */}
-                <div className="rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#78716C]">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#64748B]">
                       Click columns to mask / unmask
                     </span>
                     <div className="flex items-center gap-3 text-[12px]">
@@ -1203,7 +1204,7 @@ export function ScrubberApp() {
                               'application/json'
                             )
                           }
-                          className="cursor-pointer text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                          className="cursor-pointer text-[#475569] underline underline-offset-4 hover:text-[#0F172A]"
                         >
                           Save keyfile (.json)
                         </button>
@@ -1211,7 +1212,7 @@ export function ScrubberApp() {
                       <button
                         type="button"
                         onClick={handleDownloadSummary}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[#57534E] underline underline-offset-4 hover:text-[#141413]"
+                        className="inline-flex cursor-pointer items-center gap-1 text-[#475569] underline underline-offset-4 hover:text-[#0F172A]"
                       >
                         {!isTeam && <Lock className="h-3 w-3" />}
                         Summary log
@@ -1239,14 +1240,14 @@ export function ScrubberApp() {
                           }}
                           className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[12px] transition-colors ${
                             masked
-                              ? 'border-[#141413] bg-[#141413] text-[#FAFAF9]'
-                              : 'border-[#E7E5E4] bg-[#FAFAF9] text-[#57534E] hover:border-[#A8A29E]'
+                              ? 'border-[#0F172A] bg-[#0F172A] text-[#F8FAFC]'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
                           }`}
                         >
                           <span>{header}</span>
                           {masked && (
                             <span className="text-[10.5px] opacity-75">
-                              → [{columnPrefixes[idx] || 'DATA'}]
+                              â†’ [{columnPrefixes[idx] || 'DATA'}]
                             </span>
                           )}
                         </button>
@@ -1256,35 +1257,35 @@ export function ScrubberApp() {
                 </div>
 
                 {/* Data Table */}
-                <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#E7E5E4] bg-white">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
                   {tableResult.stats.processedRows > PREVIEW_MAX_ROWS && (
-                    <div className="border-b border-[#E7E5E4] bg-[#FAFAF9] px-4 py-2 font-mono text-[11.5px] text-[#57534E]">
+                    <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 font-mono text-[11.5px] text-[#475569]">
                       Previewing first {PREVIEW_MAX_ROWS} of{' '}
-                      {tableResult.stats.processedRows.toLocaleString()} rows · Full scrubbed
+                      {tableResult.stats.processedRows.toLocaleString()} rows Â· Full scrubbed
                       dataset is included on Copy &amp; Download.
                     </div>
                   )}
                   <div className="max-h-[540px] flex-1 overflow-auto">
                     <table className="w-full border-collapse text-left text-[12.5px]">
-                      <thead className="sticky top-0 z-10 border-b border-[#E7E5E4] bg-[#FAFAF9]">
+                      <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC]">
                         <tr>
-                          <th className="w-10 px-3 py-2 font-mono text-[11px] font-medium text-[#A8A29E]">
+                          <th className="w-10 px-3 py-2 font-mono text-[11px] font-medium text-[#94A3B8]">
                             #
                           </th>
                           {tableResult.headers.map((header, idx) => (
                             <th
                               key={`${header}-${idx}`}
-                              className="whitespace-nowrap px-3.5 py-2 font-mono text-[11.5px] font-medium text-[#57534E]"
+                              className="whitespace-nowrap px-3.5 py-2 font-mono text-[11.5px] font-medium text-[#475569]"
                             >
                               {header}
                               {maskedColumns[idx] && tableView === 'scrubbed' && (
-                                <span className="ml-1.5 text-[#141413]">· masked</span>
+                                <span className="ml-1.5 text-[#0F172A]">Â· masked</span>
                               )}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F0EFEA] font-mono">
+                      <tbody className="divide-y divide-[#F1F5F9] font-mono">
                         {(tableView === 'scrubbed'
                           ? tableResult.scrubbedRows.slice(0, PREVIEW_MAX_ROWS)
                           : payload.rows.slice(
@@ -1292,8 +1293,8 @@ export function ScrubberApp() {
                               Math.min(tableResult.stats.processedRows, PREVIEW_MAX_ROWS)
                             )
                         ).map((row, rIdx) => (
-                          <tr key={rIdx} className="hover:bg-[#FAFAF9]">
-                            <td className="px-3 py-2 text-[11px] text-[#A8A29E]">{rIdx + 1}</td>
+                          <tr key={rIdx} className="hover:bg-[#F8FAFC]">
+                            <td className="px-3 py-2 text-[11px] text-[#94A3B8]">{rIdx + 1}</td>
                             {row.map((cell, cIdx) => {
                               const isToken =
                                 tableView === 'scrubbed' &&
@@ -1301,11 +1302,11 @@ export function ScrubberApp() {
                               return (
                                 <td key={cIdx} className="whitespace-nowrap px-3.5 py-2">
                                   {isToken ? (
-                                    <span className="rounded border border-[#D6D3D1] bg-[#F4F4F2] px-1.5 py-0.5 text-[#141413]">
+                                    <span className="rounded border border-[#CBD5E1] bg-[#F1F5F9] px-1.5 py-0.5 text-[#0F172A]">
                                       {cell}
                                     </span>
                                   ) : (
-                                    <span className="text-[#44403C]">{cell}</span>
+                                    <span className="text-[#334155]">{cell}</span>
                                   )}
                                 </td>
                               );
@@ -1320,13 +1321,13 @@ export function ScrubberApp() {
             ) : payload.kind === 'text' && textResult ? (
               /* Plain Text Scrubber View */
               <div className="flex flex-1 flex-col space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E4] bg-white px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-[13px] font-medium text-[#141413]">
+                    <span className="font-mono text-[13px] font-medium text-[#0F172A]">
                       {payload.fileName}
                     </span>
-                    <span className="text-[#D6D3D1]">·</span>
-                    <span className="font-mono text-[12px] text-[#57534E]">
+                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="font-mono text-[12px] text-[#475569]">
                       {textResult.stats.replacementsCount} fields scrubbed
                     </span>
                   </div>
@@ -1335,7 +1336,7 @@ export function ScrubberApp() {
                     <button
                       type="button"
                       onClick={() => triggerCopy(textResult.scrubbedText, 'text-copy')}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#141413] px-3 py-1.5 text-[12.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0F172A] px-3 py-1.5 text-[12.5px] font-medium text-[#F8FAFC] hover:bg-[#1E293B]"
                     >
                       {copiedId === 'text-copy' ? (
                         <>
@@ -1356,7 +1357,7 @@ export function ScrubberApp() {
                           payload.fileName.replace(/\.txt$/i, '') + '_scrubbed.txt'
                         );
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#94A3B8]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       .txt
@@ -1364,7 +1365,7 @@ export function ScrubberApp() {
                     <button
                       type="button"
                       onClick={() => setPayload(null)}
-                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#78716C] hover:text-[#141413]"
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-[12.5px] text-[#64748B] hover:text-[#0F172A]"
                       title="Back to upload"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -1373,15 +1374,15 @@ export function ScrubberApp() {
                 </div>
 
                 {textResult.stats.truncated && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E7E5E4] bg-white px-4 py-2.5 text-[13px]">
-                    <span className="text-[#44403C]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white px-4 py-2.5 text-[13px]">
+                    <span className="text-[#334155]">
                       Free tier scrubbed the first <strong>{FREE_MAX_CHARS}</strong> of{' '}
                       <strong>{textResult.stats.totalChars}</strong> characters.
                     </span>
                     <button
                       type="button"
                       onClick={() => setLicenseModalOpen(true)}
-                      className="cursor-pointer font-medium text-[#141413] underline underline-offset-4"
+                      className="cursor-pointer font-medium text-[#0F172A] underline underline-offset-4"
                     >
                       Unlock unlimited text ({SITE_CONFIG.pricing.solo.price} once)
                     </button>
@@ -1389,8 +1390,8 @@ export function ScrubberApp() {
                 )}
 
                 <div className="grid flex-1 gap-4 md:grid-cols-2">
-                  <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
-                    <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+                  <div className="flex flex-col rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="border-b border-[#E2E8F0] px-4 py-2.5 font-mono text-[11.5px] text-[#64748B]">
                       Original input
                     </div>
                     <textarea
@@ -1402,21 +1403,21 @@ export function ScrubberApp() {
                           content: e.target.value,
                         });
                       }}
-                      placeholder="Paste an email, invoice, support ticket, or contract snippet here…"
-                      className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                      placeholder="Paste an email, invoice, support ticket, or contract snippet hereâ€¦"
+                      className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                     />
                   </div>
 
-                  <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
-                    <div className="flex items-center justify-between border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+                  <div className="flex flex-col rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5 font-mono text-[11.5px] text-[#64748B]">
                       <span>Scrubbed output (safe for AI)</span>
                       <span>{tokenCount} tokens</span>
                     </div>
                     <textarea
                       readOnly
                       value={textResult.scrubbedText}
-                      placeholder="Scrubbed output will appear here live…"
-                      className="min-h-[340px] flex-1 resize-none bg-[#FAFAF9]/60 p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                      placeholder="Scrubbed output will appear here liveâ€¦"
+                      className="min-h-[340px] flex-1 resize-none bg-[#F8FAFC]/60 p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1429,25 +1430,25 @@ export function ScrubberApp() {
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col p-5 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-[20px] font-semibold tracking-tight text-[#141413]">
+              <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
                 Restore AI Output
               </h1>
-              <p className="mt-1 text-[13.5px] text-[#57534E]">
+              <p className="mt-1 text-[13.5px] text-[#475569]">
                 Paste the response from ChatGPT or Claude containing tokens like{' '}
-                <span className="font-mono text-[12.5px] text-[#141413]">[ORG_1]</span> or{' '}
-                <span className="font-mono text-[12.5px] text-[#141413]">[EMAIL_1]</span> to swap
+                <span className="font-mono text-[12.5px] text-[#0F172A]">[ORG_1]</span> or{' '}
+                <span className="font-mono text-[12.5px] text-[#0F172A]">[EMAIL_1]</span> to swap
                 original values back locally.
               </p>
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="font-mono text-[12px] text-[#78716C]">
+              <span className="font-mono text-[12px] text-[#64748B]">
                 {tokenCount} active tokens
               </span>
               <button
                 type="button"
                 onClick={() => mapImportRef.current?.click()}
-                className="cursor-pointer rounded-md border border-[#D6D3D1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#141413] hover:border-[#A8A29E]"
+                className="cursor-pointer rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0F172A] hover:border-[#94A3B8]"
               >
                 Load keyfile (.json)
               </button>
@@ -1466,47 +1467,47 @@ export function ScrubberApp() {
           </div>
 
           {!isPro ? (
-            <div className="mt-8 rounded-lg border border-[#E7E5E4] bg-white p-8 text-center">
-              <Lock className="mx-auto h-5 w-5 text-[#57534E]" />
-              <h2 className="mt-3 text-[16px] font-semibold text-[#141413]">
+            <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+              <Lock className="mx-auto h-5 w-5 text-[#475569]" />
+              <h2 className="mt-3 text-[16px] font-semibold text-[#0F172A]">
                 1-Click AI Restoration is a Pro feature
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[#57534E]">
+              <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[#475569]">
                 Unlock unlimited scrubbing, Excel export, custom word rules, and local AI response
                 restoration with a one-time license key.
               </p>
               <button
                 type="button"
                 onClick={() => setLicenseModalOpen(true)}
-                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#141413] px-4 py-2 text-[13.5px] font-medium text-[#FAFAF9] hover:bg-[#292524]"
+                className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#0F172A] px-4 py-2 text-[13.5px] font-medium text-[#F8FAFC] hover:bg-[#1E293B]"
               >
                 Activate License Key
               </button>
             </div>
           ) : (
             <div className="mt-6 grid flex-1 gap-4 md:grid-cols-2">
-              <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
-                <div className="border-b border-[#E7E5E4] px-4 py-2.5 font-mono text-[11.5px] text-[#78716C]">
+              <div className="flex flex-col rounded-lg border border-[#E2E8F0] bg-white">
+                <div className="border-b border-[#E2E8F0] px-4 py-2.5 font-mono text-[11.5px] text-[#64748B]">
                   Paste AI response (tokenized)
                 </div>
                 <textarea
                   value={aiResponseInput}
                   onChange={(e) => setAiResponseInput(e.target.value)}
-                  placeholder="Example: Follow up with [ORG_1] at [EMAIL_1] regarding account [ACCT_1]…"
-                  className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                  placeholder="Example: Follow up with [ORG_1] at [EMAIL_1] regarding account [ACCT_1]â€¦"
+                  className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                 />
               </div>
 
-              <div className="flex flex-col rounded-lg border border-[#E7E5E4] bg-white">
-                <div className="flex items-center justify-between border-b border-[#E7E5E4] px-4 py-2.5">
-                  <span className="font-mono text-[11.5px] text-[#78716C]">
-                    Restored locally · {restoreResult.matchedCount} tokens matched
+              <div className="flex flex-col rounded-lg border border-[#E2E8F0] bg-white">
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5">
+                  <span className="font-mono text-[11.5px] text-[#64748B]">
+                    Restored locally Â· {restoreResult.matchedCount} tokens matched
                   </span>
                   <button
                     type="button"
                     disabled={!restoreResult.restoredText}
                     onClick={() => triggerCopy(restoreResult.restoredText, 'restore-copy')}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#141413] px-2.5 py-1 text-[12px] font-medium text-[#FAFAF9] hover:bg-[#292524] disabled:opacity-40"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#0F172A] px-2.5 py-1 text-[12px] font-medium text-[#F8FAFC] hover:bg-[#1E293B] disabled:opacity-40"
                   >
                     {copiedId === 'restore-copy' ? (
                       <>
@@ -1522,8 +1523,8 @@ export function ScrubberApp() {
                 <textarea
                   readOnly
                   value={restoreResult.restoredText}
-                  placeholder="Restored text with original names and accounts will appear here…"
-                  className="min-h-[340px] flex-1 resize-none bg-[#FAFAF9]/60 p-4 text-[13.5px] leading-relaxed text-[#141413] placeholder:text-[#A8A29E] focus:outline-none"
+                  placeholder="Restored text with original names and accounts will appear hereâ€¦"
+                  className="min-h-[340px] flex-1 resize-none bg-[#F8FAFC]/60 p-4 text-[13.5px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                 />
               </div>
             </div>

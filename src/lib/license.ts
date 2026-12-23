@@ -63,6 +63,25 @@ export function isTeamOrAbove(tier: LicenseTier): boolean {
   );
 }
 
+export function formatTierName(tier: string | null | undefined): string {
+  const normalized = (tier || '').trim().toLowerCase().replace('-', '_');
+  switch (normalized) {
+    case 'solo':
+      return 'Solo';
+    case 'small_team':
+    case 'smallteam':
+      return 'Small Team';
+    case 'team':
+      return 'Team';
+    case 'business':
+      return 'Business';
+    case 'enterprise':
+      return 'Enterprise';
+    default:
+      return 'Free';
+  }
+}
+
 function saveLicense(tier: LicenseTier, key: string): LicenseState {
   const license: LicenseState = {
     tier,
