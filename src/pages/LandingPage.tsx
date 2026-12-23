@@ -167,10 +167,6 @@ export function LandingPage() {
                 One-time license from {SITE_CONFIG.pricing.solo.price}
               </a>
             </div>
-
-            <p className="mt-4 text-[13px] text-[#64748B]">
-              No account needed · Works offline as a desktop PWA · Pay once, no subscription
-            </p>
           </div>
 
           <InteractivePreview />
@@ -195,10 +191,7 @@ export function LandingPage() {
                   key={item.step}
                   className="rounded-xl border border-[#E2E8F0] bg-white p-6"
                 >
-                  <span className="inline-block rounded-md bg-[#F0FDFA] px-2.5 py-1 text-[12px] font-semibold text-[#0F766E]">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-4 text-[16px] font-semibold text-[#0F172A]">{item.title}</h3>
+                  <h3 className="text-[16px] font-semibold text-[#0F172A]">{item.title}</h3>
                   <p className="mt-2 text-[14px] leading-[1.65] text-[#475569]">{item.body}</p>
                 </div>
               ))}
@@ -421,12 +414,7 @@ export function LandingPage() {
               {/* Team */}
               <div className="flex flex-col justify-between rounded-xl border-2 border-[#0F172A] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[15px] font-semibold text-[#0F172A]">Team</span>
-                    <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
-                      Best value
-                    </span>
-                  </div>
+                  <div className="text-[15px] font-semibold text-[#0F172A]">Team</div>
                   <div className="mt-3 flex items-baseline gap-1.5">
                     <span className="font-mono text-[32px] font-semibold tracking-tight text-[#0F172A]">
                       {SITE_CONFIG.pricing.team.price}

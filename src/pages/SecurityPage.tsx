@@ -51,12 +51,7 @@ export function SecurityPage() {
       </header>
 
       <main className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#CCFBF1] bg-[#F0FDFA] px-3 py-1 text-[12px] font-semibold text-[#0F766E]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          IT &amp; Security Review
-        </div>
-
-        <h1 className="mt-4 text-[28px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[34px]">
+        <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[34px]">
           Security &amp; Procurement Overview
         </h1>
         <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-[#475569]">

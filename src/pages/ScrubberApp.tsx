@@ -501,13 +501,12 @@ export function ScrubberApp() {
               <BrandMark className="h-6 w-6" />
               <span>{SITE_CONFIG.name}</span>
             </Link>
-            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
-            <span className="hidden items-center gap-1.5 font-mono text-[11.5px] text-[#64748B] sm:inline-flex">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-[#0F766E]' : 'bg-[#D97706]'}`}
-              />
-              {isOnline ? 'Local Â· 0 B uploaded' : 'Offline mode active'}
-            </span>
+            {!isOnline && (
+              <span className="hidden items-center gap-1.5 font-mono text-[11.5px] text-[#B45309] sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                Offline
+              </span>
+            )}
           </div>
 
           {/* Center Tabs (Desktop / Tablet) */}
@@ -879,7 +878,7 @@ export function ScrubberApp() {
                   type="text"
                   value={newRuleTerm}
                   onChange={(e) => setNewRuleTerm(e.target.value)}
-                  placeholder="Client or project nameâ€¦"
+                  placeholder="Client or project name…"
                   className="w-full rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F172A] focus:bg-white focus:outline-none"
                 />
                 <div className="flex gap-1.5">
@@ -941,7 +940,7 @@ export function ScrubberApp() {
                 >
                   Export rules
                 </button>
-                <span className="text-[#CBD5E1]">Â·</span>
+                <span className="text-[#CBD5E1]">·</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -970,7 +969,7 @@ export function ScrubberApp() {
               <Link to="/terms" className="hover:text-[#0F172A]">
                 Terms &amp; Limits
               </Link>
-              <span>Â·</span>
+              <span>·</span>
               <Link to="/privacy" className="hover:text-[#0F172A]">
                 Privacy
               </Link>
@@ -1070,7 +1069,7 @@ export function ScrubberApp() {
                             {ds.title}
                           </div>
                           <div className="mt-0.5 font-mono text-[11.5px] text-[#64748B]">
-                            {ds.fileName} Â· {ds.rowsCount.toLocaleString()} rows Â· {ds.columnsCount}{' '}
+                            {ds.fileName} · {ds.rowsCount.toLocaleString()} rows · {ds.columnsCount}{' '}
                             cols
                           </div>
                         </div>
@@ -1095,12 +1094,12 @@ export function ScrubberApp() {
                     <span className="font-mono text-[13px] font-medium text-[#0F172A]">
                       {payload.fileName}
                     </span>
-                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="text-[#CBD5E1]">·</span>
                     <span className="font-mono text-[12px] text-[#64748B]">
                       {tableResult.stats.processedRows}
                       {tableResult.stats.truncated ? ` / ${tableResult.stats.totalRows}` : ''} rows
                     </span>
-                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="text-[#CBD5E1]">·</span>
                     <span className="font-mono text-[12px] text-[#475569]">
                       {tableResult.stats.cellsScrubbed} cells scrubbed
                     </span>
@@ -1277,7 +1276,7 @@ export function ScrubberApp() {
                           <span>{header}</span>
                           {masked && (
                             <span className="text-[10.5px] opacity-75">
-                              â†’ [{columnPrefixes[idx] || 'DATA'}]
+                              → [{columnPrefixes[idx] || 'DATA'}]
                             </span>
                           )}
                         </button>
@@ -1291,7 +1290,7 @@ export function ScrubberApp() {
                   {tableResult.stats.processedRows > PREVIEW_MAX_ROWS && (
                     <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 font-mono text-[11.5px] text-[#475569]">
                       Previewing first {PREVIEW_MAX_ROWS} of{' '}
-                      {tableResult.stats.processedRows.toLocaleString()} rows Â· Full scrubbed
+                      {tableResult.stats.processedRows.toLocaleString()} rows · Full scrubbed
                       dataset is included on Copy &amp; Download.
                     </div>
                   )}
@@ -1309,7 +1308,7 @@ export function ScrubberApp() {
                             >
                               {header}
                               {maskedColumns[idx] && tableView === 'scrubbed' && (
-                                <span className="ml-1.5 text-[#0F172A]">Â· masked</span>
+                                <span className="ml-1.5 text-[#0F172A]">· masked</span>
                               )}
                             </th>
                           ))}
@@ -1356,7 +1355,7 @@ export function ScrubberApp() {
                     <span className="font-mono text-[13px] font-medium text-[#0F172A]">
                       {payload.fileName}
                     </span>
-                    <span className="text-[#CBD5E1]">Â·</span>
+                    <span className="text-[#CBD5E1]">·</span>
                     <span className="font-mono text-[12px] text-[#475569]">
                       {textResult.stats.replacementsCount} fields scrubbed
                     </span>
@@ -1433,7 +1432,7 @@ export function ScrubberApp() {
                           content: e.target.value,
                         });
                       }}
-                      placeholder="Paste an email, invoice, support ticket, or contract snippet hereâ€¦"
+                      placeholder="Paste an email, invoice, support ticket, or contract snippet here…"
                       className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                     />
                   </div>
@@ -1446,7 +1445,7 @@ export function ScrubberApp() {
                     <textarea
                       readOnly
                       value={textResult.scrubbedText}
-                      placeholder="Scrubbed output will appear here liveâ€¦"
+                      placeholder="Scrubbed output will appear here live…"
                       className="min-h-[340px] flex-1 resize-none bg-[#F8FAFC]/60 p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                     />
                   </div>
@@ -1523,7 +1522,7 @@ export function ScrubberApp() {
                 <textarea
                   value={aiResponseInput}
                   onChange={(e) => setAiResponseInput(e.target.value)}
-                  placeholder="Example: Follow up with [ORG_1] at [EMAIL_1] regarding account [ACCT_1]â€¦"
+                  placeholder="Example: Follow up with [ORG_1] at [EMAIL_1] regarding account [ACCT_1]…"
                   className="min-h-[340px] flex-1 resize-none p-4 font-mono text-[13px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                 />
               </div>
@@ -1531,7 +1530,7 @@ export function ScrubberApp() {
               <div className="flex flex-col rounded-lg border border-[#E2E8F0] bg-white">
                 <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5">
                   <span className="font-mono text-[11.5px] text-[#64748B]">
-                    Restored locally Â· {restoreResult.matchedCount} tokens matched
+                    Restored locally · {restoreResult.matchedCount} tokens matched
                   </span>
                   <button
                     type="button"
@@ -1553,7 +1552,7 @@ export function ScrubberApp() {
                 <textarea
                   readOnly
                   value={restoreResult.restoredText}
-                  placeholder="Restored text with original names and accounts will appear hereâ€¦"
+                  placeholder="Restored text with original names and accounts will appear here…"
                   className="min-h-[340px] flex-1 resize-none bg-[#F8FAFC]/60 p-4 text-[13.5px] leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
                 />
               </div>

@@ -109,11 +109,8 @@ export function InteractivePreview() {
       {activeTab === 'restored' ? (
         <div className="grid divide-y divide-[#E2E8F0] md:grid-cols-2 md:divide-x md:divide-y-0">
           <div className="p-5">
-            <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#64748B]">
-              <span>Pasted back from ChatGPT / Claude</span>
-              <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-mono text-[11px] text-[#334155]">
-                Tokenized
-              </span>
+            <div className="mb-3 text-xs font-medium text-[#64748B]">
+              Pasted back from ChatGPT / Claude
             </div>
             <p className="font-mono text-[13px] leading-relaxed text-[#334155]">
               Two accounts need follow-up today:{' '}
@@ -137,11 +134,8 @@ export function InteractivePreview() {
           </div>
 
           <div className="bg-[#F8FAFC] p-5">
-            <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#64748B]">
-              <span>Restored in your browser</span>
-              <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] text-[#047857]">
-                4 tokens matched
-              </span>
+            <div className="mb-3 text-xs font-medium text-[#64748B]">
+              Restored in your browser
             </div>
             <p className="text-[13.5px] leading-relaxed text-[#0F172A]">
               Two accounts need follow-up today:{' '}
@@ -238,7 +232,7 @@ export function InteractivePreview() {
       {/* Footer Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[12px] text-[#475569]">
         <span className="font-mono text-[11.5px] text-[#64748B]">
-          12 sensitive cells tokenized · 0 bytes uploaded
+          12 sensitive cells tokenized
         </span>
         <Link
           to="/app"
