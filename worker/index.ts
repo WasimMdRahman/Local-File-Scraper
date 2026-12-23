@@ -192,6 +192,14 @@ async function handleVerifyLicense(request: Request, env: Env): Promise<Response
   );
 }
 
+const TIER_PRICE_USD: Record<Tier, number> = {
+  solo: 25,
+  small_team: 100,
+  team: 250,
+  business: 600,
+  enterprise: 1500,
+};
+
 function resolveProductIdForPlan(plan: string, env: Env): { tier: Tier; productId: string } | null {
   const normalized = plan.trim().toLowerCase().replace('-', '_');
   if (normalized === 'solo') {
@@ -230,13 +238,22 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
     );
   }
 
-  let body: { plan?: string; name?: string; email?: string; company?: string };
+  let body: {
+    plan?: string;
+    name?: string;
+    email?: string;
+    company?: string;
+    existingLicenseKey?: string;
+    existingTier?: string;
+  };
   try {
     body = (await request.json()) as {
       plan?: string;
       name?: string;
       email?: string;
       company?: string;
+      existingLicenseKey?: string;
+      existingTier?: string;
     };
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
@@ -275,9 +292,135 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
   const origin = new URL(request.url).origin;
   const returnUrl = `${origin}/welcome?plan=${encodeURIComponent(planInfo.tier)}`;
 
+  // Automated upgrade credit: if user has an active lower-tier license key,
+  // validate it with Dodo and auto-generate a 1-use discount code for the difference.
+  let appliedDiscountCode: string | undefined;
+  let upgradedFromTier: Tier | undefined;
+  const existingKey =
+    typeof body.existingLicenseKey === 'string' ? body.existingLicenseKey.trim() : '';
+
+  if (existingKey) {
+    try {
+      const valRes = await fetch(`${baseUrl}/licenses/validate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.DODO_API_KEY}`,
+        },
+        body: JSON.stringify({ license_key: existingKey }),
+      });
+
+      const valData = (await valRes.json().catch(() => ({}))) as {
+        valid?: boolean;
+        product_id?: string;
+        status?: string;
+      };
+
+      const isValid = valRes.ok && (valData.valid === true || valData.status === 'active');
+      if (isValid) {
+        let detectedTier: Tier | null = null;
+        if (valData.product_id) {
+          detectedTier = resolveTierFromId(valData.product_id, {
+            solo: env.DODO_SOLO_PRODUCT_ID,
+            smallTeam: env.DODO_SMALL_TEAM_PRODUCT_ID,
+            team: env.DODO_TEAM_PRODUCT_ID,
+            business: env.DODO_BUSINESS_PRODUCT_ID || env.DODO_COMPANY_PRODUCT_ID,
+            enterprise: env.DODO_ENTERPRISE_PRODUCT_ID,
+          });
+        } else {
+          // Fallback: look up license key record to confirm product_id if validate omitted it
+          const listRes = await fetch(
+            `${baseUrl}/license_keys?page_size=20`,
+            {
+              headers: { Authorization: `Bearer ${env.DODO_API_KEY}` },
+            }
+          ).catch(() => null);
+          const listData = listRes?.ok
+            ? ((await listRes.json().catch(() => ({}))) as {
+                items?: Array<{ key?: string; license_key?: string; product_id?: string; status?: string }>;
+              })
+            : null;
+          const match = listData?.items?.find(
+            (item) =>
+              (item.key === existingKey || item.license_key === existingKey) &&
+              item.status === 'active'
+          );
+          if (match?.product_id) {
+            detectedTier = resolveTierFromId(match.product_id, {
+              solo: env.DODO_SOLO_PRODUCT_ID,
+              smallTeam: env.DODO_SMALL_TEAM_PRODUCT_ID,
+              team: env.DODO_TEAM_PRODUCT_ID,
+              business: env.DODO_BUSINESS_PRODUCT_ID || env.DODO_COMPANY_PRODUCT_ID,
+              enterprise: env.DODO_ENTERPRISE_PRODUCT_ID,
+            });
+          } else if (
+            body.existingTier === 'solo' ||
+            body.existingTier === 'small_team' ||
+            body.existingTier === 'team' ||
+            body.existingTier === 'business'
+          ) {
+            detectedTier = body.existingTier;
+          }
+        }
+
+        if (detectedTier) {
+          const creditUsd = TIER_PRICE_USD[detectedTier];
+          const targetUsd = TIER_PRICE_USD[planInfo.tier];
+          if (creditUsd > 0 && creditUsd < targetUsd) {
+            const basisPoints = Math.min(9900, Math.max(1, Math.round((creditUsd / targetUsd) * 10000)));
+            const discRes = await fetch(`${baseUrl}/discounts`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${env.DODO_API_KEY}`,
+              },
+              body: JSON.stringify({
+                amount: basisPoints,
+                type: 'percentage',
+                name: `Upgrade credit (${detectedTier} to ${planInfo.tier})`,
+                usage_limit: 1,
+                restricted_to: [planInfo.productId],
+              }),
+            });
+
+            const discData = (await discRes.json().catch(() => ({}))) as {
+              code?: string;
+              message?: string;
+              error?: string;
+            };
+
+            if (!discRes.ok || !discData.code) {
+              return jsonResponse(
+                {
+                  ok: false,
+                  error:
+                    'Could not apply automatic upgrade credit right now. Please email contactredakt@gmail.com with your license key for an upgrade code.',
+                },
+                502
+              );
+            }
+
+            appliedDiscountCode = discData.code;
+            upgradedFromTier = detectedTier;
+          }
+        }
+      }
+    } catch {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            'Could not verify your existing license for upgrade credit. Please try again or email contactredakt@gmail.com.',
+        },
+        502
+      );
+    }
+  }
+
   const payload: Record<string, unknown> = {
     product_cart: [{ product_id: planInfo.productId, quantity: 1 }],
     return_url: returnUrl,
+    ...(appliedDiscountCode ? { discount_code: appliedDiscountCode } : {}),
     customer: {
       email,
       name,
@@ -285,6 +428,8 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
     metadata: {
       plan_tier: planInfo.tier,
       ...(company ? { company_name: company } : {}),
+      ...(upgradedFromTier ? { upgraded_from_tier: upgradedFromTier } : {}),
+      ...(upgradedFromTier && existingKey ? { previous_license_key: existingKey } : {}),
     },
   };
 

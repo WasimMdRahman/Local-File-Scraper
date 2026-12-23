@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, Lock, ShieldCheck } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { BrandMark } from '../components/BrandMark';
+import { formatTierName, isProTier, loadLicense } from '../lib/license';
 
 type PlanSlug = 'solo' | 'small_team' | 'team' | 'business' | 'enterprise';
 
@@ -99,8 +100,17 @@ function parsePlanParam(raw: string | null): PlanSlug {
   return 'solo';
 }
 
+const TIER_PRICE_NUM: Record<PlanSlug, number> = {
+  solo: 25,
+  small_team: 100,
+  team: 250,
+  business: 600,
+  enterprise: 1500,
+};
+
 export function CheckoutPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [existingLicense] = useState(() => loadLicense());
   const [selectedPlan, setSelectedPlan] = useState<PlanSlug>(() =>
     parsePlanParam(searchParams.get('plan'))
   );
@@ -114,6 +124,16 @@ export function CheckoutPage() {
 
   const plan = PLANS[selectedPlan];
   const isTeamPlan = selectedPlan !== 'solo';
+
+  const existingTierPrice =
+    isProTier(existingLicense.tier) && existingLicense.key
+      ? TIER_PRICE_NUM[existingLicense.tier as PlanSlug] ?? 0
+      : 0;
+  const selectedPriceNum = TIER_PRICE_NUM[selectedPlan];
+  const upgradeCredit =
+    existingTierPrice > 0 && existingTierPrice < selectedPriceNum ? existingTierPrice : 0;
+  const netPayableUsd = selectedPriceNum - upgradeCredit;
+  const formattedNetPrice = `$${netPayableUsd.toLocaleString('en-US')}`;
 
   function handleSelectPlan(slug: PlanSlug) {
     setSelectedPlan(slug);
@@ -152,6 +172,12 @@ export function CheckoutPage() {
           name: trimmedName,
           email: trimmedEmail,
           company: trimmedCompany || undefined,
+          ...(upgradeCredit > 0 && existingLicense.key
+            ? {
+                existingLicenseKey: existingLicense.key,
+                existingTier: existingLicense.tier,
+              }
+            : {}),
         }),
       });
 
@@ -347,7 +373,7 @@ export function CheckoutPage() {
                 <Lock className="h-4 w-4" />
                 {submitting
                   ? 'Redirecting to Dodo Payments…'
-                  : `Continue to Payment · ${plan.price}`}
+                  : `Continue to Payment · ${formattedNetPrice}`}
               </button>
             </div>
           </form>
@@ -360,12 +386,34 @@ export function CheckoutPage() {
                 <p className="mt-0.5 text-[13px] text-[#64748B]">{plan.activations}</p>
               </div>
               <div className="text-right">
-                <div className="font-mono text-[24px] font-semibold text-[#0F172A]">
-                  {plan.price}
-                </div>
-                <div className="text-[11.5px] text-[#64748B]">one-time</div>
+                {upgradeCredit > 0 ? (
+                  <>
+                    <div className="font-mono text-[13px] text-[#94A3B8] line-through">
+                      {plan.price}
+                    </div>
+                    <div className="font-mono text-[24px] font-semibold text-[#0F766E]">
+                      {formattedNetPrice}
+                    </div>
+                    <div className="text-[11.5px] text-[#0F766E]">after upgrade credit</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="font-mono text-[24px] font-semibold text-[#0F172A]">
+                      {plan.price}
+                    </div>
+                    <div className="text-[11.5px] text-[#64748B]">one-time</div>
+                  </>
+                )}
               </div>
             </div>
+
+            {upgradeCredit > 0 && (
+              <div className="mt-4 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-[12.5px] text-[#065F46]">
+                <strong>-${upgradeCredit} upgrade credit</strong> applied automatically from your
+                active <strong>{formatTierName(existingLicense.tier)}</strong> license. You only
+                pay the difference today.
+              </div>
+            )}
 
             <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">{plan.summary}</p>
 

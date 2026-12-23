@@ -10,6 +10,7 @@ import {
   KeyRound,
   Lock,
   Plus,
+  RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Trash2,
@@ -98,6 +99,7 @@ export function ScrubberApp() {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [refreshingApp, setRefreshingApp] = useState(false);
 
   // Workspace tabs
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('scrub');
@@ -256,6 +258,23 @@ export function ScrubberApp() {
     if (choice.outcome === 'accepted') {
       setInstallPrompt(null);
     }
+  }
+
+  async function handleRefreshApp() {
+    if (!navigator.onLine) {
+      setErrorMsg('You are currently offline. Connect to the internet to check for app updates.');
+      return;
+    }
+    setRefreshingApp(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((reg) => reg.update().catch(() => undefined)));
+      }
+    } catch {
+      // ignore SW update errors and proceed to reload
+    }
+    window.location.reload();
   }
 
   function triggerCopy(text: string, id: string) {
@@ -541,6 +560,17 @@ export function ScrubberApp() {
                 Install App
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleRefreshApp}
+              disabled={refreshingApp}
+              title="Check for updates & refresh app"
+              aria-label="Check for updates and refresh app"
+              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] bg-white p-1.5 text-[#475569] transition-colors hover:border-[#0F172A] hover:text-[#0F172A] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshingApp ? 'animate-spin' : ''}`} />
+            </button>
 
             <button
               type="button"
