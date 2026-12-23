@@ -112,6 +112,7 @@ export function ScrubberApp() {
     DEFAULT_ENABLED_PATTERNS
   );
   const [maskedColumns, setMaskedColumns] = useState<Record<number, boolean>>({});
+  const [unmaskedColumns, setUnmaskedColumns] = useState<Record<number, boolean>>({});
   const [columnPrefixes, setColumnPrefixes] = useState<Record<number, string>>({});
 
   // Custom rules & custom auto-detect patterns
@@ -221,6 +222,7 @@ export function ScrubberApp() {
         nextPrefixes[idx] = detection.prefix;
       });
       setMaskedColumns(nextMasked);
+      setUnmaskedColumns({});
       setColumnPrefixes(nextPrefixes);
     }
   }
@@ -395,6 +397,7 @@ export function ScrubberApp() {
       headers: payload.headers,
       rows: payload.rows,
       maskedColumns,
+      unmaskedColumns,
       columnPrefixes,
       enabledPatterns,
       customPatterns,
@@ -405,6 +408,7 @@ export function ScrubberApp() {
   }, [
     payload,
     maskedColumns,
+    unmaskedColumns,
     columnPrefixes,
     enabledPatterns,
     customPatterns,
@@ -1222,12 +1226,17 @@ export function ScrubberApp() {
                         <button
                           key={`${header}-${idx}`}
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const nextMasked = !maskedColumns[idx];
                             setMaskedColumns((prev) => ({
                               ...prev,
-                              [idx]: !prev[idx],
-                            }))
-                          }
+                              [idx]: nextMasked,
+                            }));
+                            setUnmaskedColumns((prev) => ({
+                              ...prev,
+                              [idx]: !nextMasked,
+                            }));
+                          }}
                           className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[12px] transition-colors ${
                             masked
                               ? 'border-[#141413] bg-[#141413] text-[#FAFAF9]'

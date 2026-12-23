@@ -320,6 +320,7 @@ export function scrubTable(params: {
   headers: string[];
   rows: string[][];
   maskedColumns: Record<number, boolean>;
+  unmaskedColumns?: Record<number, boolean>;
   columnPrefixes: Record<number, string>;
   enabledPatterns: Record<PatternId, boolean>;
   customPatterns?: CustomPattern[];
@@ -331,6 +332,7 @@ export function scrubTable(params: {
     headers,
     rows,
     maskedColumns,
+    unmaskedColumns,
     columnPrefixes,
     enabledPatterns,
     customPatterns = [],
@@ -361,6 +363,9 @@ export function scrubTable(params: {
         const prefix = columnPrefixes[c] || 'DATA';
         nextRow.push(registry.getToken(prefix, cell, mode));
         cellsScrubbed++;
+      } else if (unmaskedColumns?.[c]) {
+        // Explicitly unmasked by the user — do not re-mask via sidebar auto-detect
+        nextRow.push(cell);
       } else {
         const res = scrubStringValue(
           cell,
