@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Check, Download } from 'lucide-react';
+import { ArrowUpRight, X, Check, Download } from 'lucide-react';
 import {
   activateLicenseKey,
   clearLicense,
@@ -59,6 +59,16 @@ export function LicenseModal({
   if (!open) return null;
 
   const isPro = isProTier(license.tier);
+  const nextUpgradePlan =
+    license.tier === 'solo'
+      ? 'small_team'
+      : license.tier === 'small_team'
+        ? 'team'
+        : license.tier === 'team'
+          ? 'business'
+          : license.tier === 'business'
+            ? 'enterprise'
+            : null;
 
   async function handleActivate(e: React.FormEvent) {
     e.preventDefault();
@@ -123,21 +133,28 @@ export function LicenseModal({
                 )}
               </div>
 
-              <p className="text-[13px] leading-relaxed text-[#475569]">
-                Your license is stored locally in this browser. Unlimited rows, custom rules, Excel
-                export, and 1-click AI restoration are unlocked offline.
-              </p>
-
-              <p className="text-[12.5px] text-[#64748B]">
-                Need more seats? Email{' '}
-                <a
-                  href={`mailto:${SITE_CONFIG.contactEmail}`}
-                  className="font-medium text-[#0F172A] underline underline-offset-4"
-                >
-                  {SITE_CONFIG.contactEmail}
-                </a>{' '}
-                to upgrade and pay only the difference.
-              </p>
+              {nextUpgradePlan && (
+                <div className="space-y-2">
+                  <Link
+                    to={`/checkout?plan=${nextUpgradePlan}`}
+                    onClick={onClose}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0F766E] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#115E59]"
+                  >
+                    Upgrade Plan
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <p className="text-[12px] leading-relaxed text-[#64748B]">
+                    Upgrading from {license.tier.replace('_', ' ')}? Email{' '}
+                    <a
+                      href={`mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent('Upgrade Redakt License')}&body=${encodeURIComponent(`Hi,\n\nI would like to upgrade my Redakt ${license.tier} license (${license.key || 'paste key here'}) to a higher tier. Please send me a discount code for the amount I already paid.\n`)}`}
+                      className="font-medium text-[#0F172A] underline underline-offset-2"
+                    >
+                      {SITE_CONFIG.contactEmail}
+                    </a>{' '}
+                    first to get a credit code so you only pay the difference.
+                  </p>
+                </div>
+              )}
 
               {!isPwaInstalled && (
                 <div>
