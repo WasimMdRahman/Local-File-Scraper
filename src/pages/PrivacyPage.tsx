@@ -7,7 +7,7 @@ export function PrivacyPage() {
   return (
     <div className="min-h-screen bg-white text-[#0F172A]">
       <header className="border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
+        <div className="flex h-14 w-full items-center justify-between px-4 sm:px-8 lg:px-12">
           <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold">
             <BrandMark className="h-6 w-6" />
             <span>{SITE_CONFIG.name}</span>

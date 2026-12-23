@@ -6,6 +6,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { TermsPage } from './pages/TermsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { SecurityPage } from './pages/SecurityPage';
 import { CookieBanner } from './components/CookieBanner';
 
 function ScrollManager() {
@@ -36,6 +37,7 @@ export function App() {
         <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/security" element={<SecurityPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <CookieBanner />

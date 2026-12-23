@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, Check, FileSpreadsheet, Scale, ShieldCheck, Users, WifiOff } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { InteractivePreview } from '../components/InteractivePreview';
 import { BrandMark } from '../components/BrandMark';
@@ -49,6 +49,29 @@ const STEPS = [
   },
 ];
 
+const USE_CASES = [
+  {
+    icon: FileSpreadsheet,
+    team: 'Accounting & Tax Firms',
+    body: 'Scrub client ledgers, bank IBANs, and tax IDs before running variance checks or reconciliations in ChatGPT or Claude.',
+  },
+  {
+    icon: Scale,
+    team: 'Law & Consulting Practices',
+    body: 'Mask client names, deal codenames, and counterparty emails before drafting summaries or reviewing structured tables.',
+  },
+  {
+    icon: Users,
+    team: 'Recruiting & HR Teams',
+    body: 'Hide candidate names, phone numbers, and salaries before comparing applicant sheets or writing interview briefs.',
+  },
+  {
+    icon: Briefcase,
+    team: 'Operations & Finance',
+    body: 'Clean vendor exports, invoice trackers, and customer support logs locally without sending files to a third-party cloud.',
+  },
+];
+
 const TECHNICAL_SPECS = [
   { label: 'Where scrubbing runs', value: 'Inside your browser tab (JavaScript)' },
   { label: 'File bytes uploaded', value: '0 bytes (no file-processing backend)' },
@@ -88,21 +111,21 @@ const FAQS = [
 export function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-[#0F172A]">
-      {/* Navigation */}
+      {/* Navigation (Full Width) */}
       <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
           <a href="#" className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
             <BrandMark className="h-6 w-6" />
             <span>{SITE_CONFIG.name}</span>
           </a>
 
           <nav className="flex items-center gap-3.5 text-[13.5px] font-medium text-[#475569] sm:gap-6">
-            <a href="#how-it-works" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
+            <a href="#how-it-works" className="hidden transition-colors hover:text-[#0F172A] md:inline">
               How it works
             </a>
-            <a href="#privacy" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
-              Local proof
-            </a>
+            <Link to="/security" className="hidden transition-colors hover:text-[#0F172A] sm:inline">
+              Security &amp; IT
+            </Link>
             <a href="#pricing" className="transition-colors hover:text-[#0F172A]">
               Pricing
             </a>
@@ -183,8 +206,39 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Built for teams handling sensitive client data */}
+        <section className="border-t border-[#E2E8F0] bg-white py-20">
+          <div className="mx-auto max-w-5xl px-6">
+            <div className="max-w-2xl">
+              <h2 className="text-[26px] font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[30px]">
+                Built for teams handling confidential client files
+              </h2>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#475569]">
+                When one leaked spreadsheet can break an NDA or client trust, Redakt gives your
+                staff a fast local safety step before pasting into AI tools.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {USE_CASES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.team}
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5"
+                  >
+                    <Icon className="h-5 w-5 text-[#0F766E]" />
+                    <h3 className="mt-3.5 text-[15px] font-semibold text-[#0F172A]">{item.team}</h3>
+                    <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">{item.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Local-first proof (Asymmetric 2-column split) */}
-        <section id="privacy" className="border-t border-[#E2E8F0] bg-white py-20">
+        <section id="privacy" className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-20">
           <div className="mx-auto max-w-5xl px-6">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-6">
@@ -439,6 +493,31 @@ export function LandingPage() {
                 <CheckoutButton tier="enterprise" label="Get Enterprise" compact />
               </div>
             </div>
+
+            {/* Corporate procurement / quote / IT review strip */}
+            <div className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-4 text-[13.5px] text-[#475569] sm:flex-row sm:items-center">
+              <div className="flex items-start gap-2.5 sm:items-center">
+                <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E] sm:mt-0" />
+                <span>
+                  Need a formal PDF quote, purchase order, or IT security review for Business or
+                  Enterprise?
+                </span>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-4 font-medium">
+                <Link
+                  to="/security"
+                  className="text-[#0F766E] underline underline-offset-4 hover:text-[#115E59]"
+                >
+                  IT &amp; Security Review
+                </Link>
+                <a
+                  href={`mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent('Redakt Business / Enterprise Quote Request')}`}
+                  className="text-[#0F172A] underline underline-offset-4 hover:text-[#0F766E]"
+                >
+                  Request a quote
+                </a>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -461,11 +540,11 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
+      {/* Footer (Full Width) */}
       <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-12">
-        <div className="mx-auto max-w-5xl px-6">
+        <div className="w-full px-5 sm:px-8 lg:px-12">
           <div className="grid gap-8 sm:grid-cols-3">
-            <div>
+            <div className="max-w-sm">
               <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#0F172A]">
                 <BrandMark className="h-6 w-6" />
                 <span>{SITE_CONFIG.name}</span>
@@ -488,6 +567,11 @@ export function LandingPage() {
                   <a href="#how-it-works" className="hover:text-[#0F172A]">
                     How it works
                   </a>
+                </li>
+                <li>
+                  <Link to="/security" className="hover:text-[#0F172A]">
+                    IT &amp; Security Review
+                  </Link>
                 </li>
                 <li>
                   <a href="#pricing" className="hover:text-[#0F172A]">
@@ -524,7 +608,7 @@ export function LandingPage() {
 
           <div className="mt-10 flex flex-col justify-between gap-2 border-t border-[#E2E8F0] pt-6 text-[12.5px] text-[#64748B] sm:flex-row">
             <span>© {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.</span>
-            <span>Questions or upgrades? Email {SITE_CONFIG.contactEmail}</span>
+            <span>Questions, quotes, or upgrades? Email {SITE_CONFIG.contactEmail}</span>
           </div>
         </div>
       </footer>
