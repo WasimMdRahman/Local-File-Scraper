@@ -7,9 +7,30 @@ export function BrandMark({ className = 'h-6 w-6' }: { className?: string }) {
       aria-hidden="true"
     >
       <rect width="64" height="64" rx="14" fill="#0F172A" />
-      <rect x="15" y="17" width="22" height="5" rx="2.5" fill="#94A3B8" />
-      <rect x="15" y="29" width="34" height="7" rx="2" fill="#14B8A6" />
-      <rect x="15" y="43" width="26" height="5" rx="2.5" fill="#94A3B8" />
+      <text
+        x="27"
+        y="35"
+        dominantBaseline="middle"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        fontSize="30"
+        fontWeight="700"
+      >
+        R
+      </text>
+      <text
+        x="45"
+        y="35"
+        dominantBaseline="middle"
+        textAnchor="middle"
+        fill="#14B8A6"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        fontSize="30"
+        fontWeight="700"
+      >
+        /
+      </text>
     </svg>
   );
 }
