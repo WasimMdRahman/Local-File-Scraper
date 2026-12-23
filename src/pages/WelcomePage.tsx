@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Download, KeyRound } from 'lucide-react';
+import { ArrowRight, Check, Download, KeyRound, Lock } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { BrandMark } from '../components/BrandMark';
 import {
@@ -166,16 +166,28 @@ export function WelcomePage() {
           </div>
 
           {/* Step 2: Install Offline App */}
-          <div className="mt-6 border-t border-[#E2E8F0] pt-5">
-            <span className="text-[12.5px] font-semibold text-[#0F172A]">
-              2. Install for offline use
-            </span>
+          <div
+            className={`mt-6 border-t border-[#E2E8F0] pt-5 transition-opacity ${
+              isPro ? 'opacity-100' : 'opacity-55'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                2. Install for offline use
+              </span>
+              {!isPro && (
+                <span className="inline-flex items-center gap-1 text-[11.5px] text-[#64748B]">
+                  <Lock className="h-3 w-3" />
+                  Activate key first
+                </span>
+              )}
+            </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-[#475569]">
               Install {SITE_CONFIG.name} onto your desktop so it opens directly into the scrubber
               and works with Wi-Fi turned off.
             </p>
 
-            {isInstalled ? (
+            {isPro && isInstalled ? (
               <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-[13px] font-medium text-[#047857]">
                 <Check className="h-4 w-4" />
                 Installed as a local app on this device
@@ -184,14 +196,19 @@ export function WelcomePage() {
               <>
                 <button
                   type="button"
+                  disabled={!isPro}
                   onClick={handleInstallPwa}
-                  className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#1E293B]"
+                  className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13.5px] font-medium transition-colors ${
+                    isPro
+                      ? 'cursor-pointer bg-[#0F172A] text-white hover:bg-[#1E293B]'
+                      : 'cursor-not-allowed bg-[#CBD5E1] text-[#64748B]'
+                  }`}
                 >
-                  <Download className="h-4 w-4" />
+                  {isPro ? <Download className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                   Install Offline Desktop App
                 </button>
 
-                {showManualHint && (
+                {isPro && showManualHint && (
                   <p className="mt-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-relaxed text-[#475569]">
                     In Chrome, Edge, or Brave, click the{' '}
                     <strong className="font-medium text-[#0F172A]">Install</strong> icon in the
@@ -208,13 +225,24 @@ export function WelcomePage() {
 
           {/* Step 3: Launch App */}
           <div className="mt-6 border-t border-[#E2E8F0] pt-5">
-            <Link
-              to="/app"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-[13.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A]"
-            >
-              Open {SITE_CONFIG.name} Workspace
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            {isPro ? (
+              <Link
+                to="/app"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0F172A] bg-white px-4 py-2 text-[13.5px] font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
+              >
+                Open {SITE_CONFIG.name} Workspace
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[13.5px] font-medium text-[#94A3B8]"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Open {SITE_CONFIG.name} Workspace
+              </button>
+            )}
           </div>
         </div>
       </main>
