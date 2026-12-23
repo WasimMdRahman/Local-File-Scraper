@@ -394,7 +394,7 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
                 {
                   ok: false,
                   error:
-                    'Could not apply automatic upgrade credit right now. Please email contactredakt@gmail.com with your license key for an upgrade code.',
+                    'Could not apply automatic upgrade credit right now. Please email contact@redakt.pro with your license key for an upgrade code.',
                 },
                 502
               );
@@ -410,7 +410,7 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
         {
           ok: false,
           error:
-            'Could not verify your existing license for upgrade credit. Please try again or email contactredakt@gmail.com.',
+            'Could not verify your existing license for upgrade credit. Please try again or email contact@redakt.pro.',
         },
         502
       );

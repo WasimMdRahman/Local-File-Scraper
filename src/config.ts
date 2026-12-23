@@ -1,7 +1,7 @@
 export const SITE_CONFIG = {
   name: 'Redakt',
   tagline: 'Local PII Scrubber for CSV, Excel & Text',
-  contactEmail: 'contactredakt@gmail.com',
+  contactEmail: 'contact@redakt.pro',
   checkoutUrls: {
     solo: '#pricing',
     smallTeam: '#pricing',
