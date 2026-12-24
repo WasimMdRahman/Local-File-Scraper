@@ -159,3 +159,45 @@ export async function activateLicenseKey(
     };
   }
 }
+
+/**
+ * Downloads the paid-only Quick-Start & IT Security PDF guide via POST /api/guide
+ * after verifying the user's active license key on the server.
+ */
+export async function downloadPaidGuidePdf(
+  licenseKey: string | null
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const key = (licenseKey || '').trim();
+  if (!key) {
+    return { ok: false, error: 'Activate a paid license key to download the PDF guide.' };
+  }
+  try {
+    const res = await fetch('/api/guide', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    });
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      return {
+        ok: false,
+        error: errData.error || 'Could not download the PDF guide.',
+      };
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Redakt-Quick-Start-Guide.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: 'Connect to the internet to download the PDF guide.',
+    };
+  }
+}

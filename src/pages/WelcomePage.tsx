@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Download, KeyRound, Lock } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Download, KeyRound, Lock } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { BrandMark } from '../components/BrandMark';
 import {
   activateLicenseKey,
+  downloadPaidGuidePdf,
   formatTierName,
   isProTier,
   loadLicense,
@@ -30,6 +31,8 @@ export function WelcomePage() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showManualHint, setShowManualHint] = useState(false);
+  const [downloadingGuide, setDownloadingGuide] = useState(false);
+  const [guideError, setGuideError] = useState<string | null>(null);
 
   const isPro = isProTier(license.tier);
 
@@ -94,6 +97,16 @@ export function WelcomePage() {
       return;
     }
     setShowManualHint((prev) => !prev);
+  }
+
+  async function handleDownloadGuide() {
+    setGuideError(null);
+    setDownloadingGuide(true);
+    const res = await downloadPaidGuidePdf(license.key);
+    setDownloadingGuide(false);
+    if (!res.ok) {
+      setGuideError(res.error);
+    }
   }
 
   return (
@@ -224,8 +237,25 @@ export function WelcomePage() {
             )}
           </div>
 
-          {/* Step 3: Launch App */}
-          <div className="mt-6 border-t border-[#E2E8F0] pt-5">
+          {/* Step 3: Launch App & Paid Quick-Start Guide */}
+          <div className="mt-6 space-y-2.5 border-t border-[#E2E8F0] pt-5">
+            {isPro && (
+              <div>
+                <button
+                  type="button"
+                  disabled={downloadingGuide}
+                  onClick={handleDownloadGuide}
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2 text-[13.5px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A] hover:bg-white disabled:opacity-50"
+                >
+                  <BookOpen className="h-4 w-4 text-[#0F766E]" />
+                  {downloadingGuide ? 'Preparing PDF…' : 'Download Quick-Start Guide (PDF)'}
+                </button>
+                {guideError && (
+                  <p className="mt-1.5 text-[12px] text-[#B91C1C]">{guideError}</p>
+                )}
+              </div>
+            )}
+
             {isPro ? (
               <Link
                 to="/app"

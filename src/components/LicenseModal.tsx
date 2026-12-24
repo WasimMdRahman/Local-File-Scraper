@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, X, Check, Download } from 'lucide-react';
+import { ArrowUpRight, BookOpen, X, Check, Download } from 'lucide-react';
 import {
   activateLicenseKey,
   clearLicense,
+  downloadPaidGuidePdf,
   formatTierName,
   isProTier,
   type LicenseState,
@@ -55,6 +56,8 @@ export function LicenseModal({
   const [keyInput, setKeyInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingGuide, setDownloadingGuide] = useState(false);
+  const [guideError, setGuideError] = useState<string | null>(null);
   const [showInstallHint, setShowInstallHint] = useState(false);
 
   if (!open) return null;
@@ -91,6 +94,16 @@ export function LicenseModal({
   function handleDeactivate() {
     const next = clearLicense();
     onLicenseChange(next);
+  }
+
+  async function handleDownloadGuide() {
+    setGuideError(null);
+    setDownloadingGuide(true);
+    const res = await downloadPaidGuidePdf(license.key);
+    setDownloadingGuide(false);
+    if (!res.ok) {
+      setGuideError(res.error);
+    }
   }
 
   return (
@@ -157,6 +170,21 @@ export function LicenseModal({
                   </p>
                 </div>
               )}
+
+              <div>
+                <button
+                  type="button"
+                  disabled={downloadingGuide}
+                  onClick={handleDownloadGuide}
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#0F172A] hover:bg-white disabled:opacity-50"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#0F766E]" />
+                  {downloadingGuide ? 'Preparing PDF…' : 'Download Quick-Start Guide (PDF)'}
+                </button>
+                {guideError && (
+                  <p className="mt-1.5 text-[12px] text-[#B91C1C]">{guideError}</p>
+                )}
+              </div>
 
               {!isPwaInstalled && (
                 <div>

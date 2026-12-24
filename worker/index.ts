@@ -20,6 +20,8 @@
  *     POLAR_COMPANY_BENEFIT_ID(optional)
  */
 
+import { REDAKT_GUIDE_PDF_BASE64 } from './guide-data';
+
 interface Env {
   DODO_API_KEY?: string;
   DODO_TEST_MODE?: string;
@@ -473,6 +475,81 @@ async function handleCreateCheckout(request: Request, env: Env): Promise<Respons
   }
 }
 
+function decodeBase64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function handleDownloadGuide(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
+  }
+
+  let key = '';
+  try {
+    const body = (await request.json()) as { key?: string };
+    key = typeof body.key === 'string' ? body.key.trim() : '';
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+  }
+
+  if (!key) {
+    return jsonResponse({ ok: false, error: 'Active paid license key required.' }, 401);
+  }
+
+  if (!env.DODO_API_KEY) {
+    return jsonResponse({ ok: false, error: 'License server not configured.' }, 503);
+  }
+
+  const baseUrl =
+    env.DODO_TEST_MODE === 'true'
+      ? 'https://test.dodopayments.com'
+      : 'https://live.dodopayments.com';
+
+  try {
+    const valRes = await fetch(`${baseUrl}/licenses/validate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.DODO_API_KEY}`,
+      },
+      body: JSON.stringify({ license_key: key }),
+    });
+
+    const valData = (await valRes.json().catch(() => ({}))) as {
+      valid?: boolean;
+      status?: string;
+    };
+
+    const isValid = valRes.ok && (valData.valid === true || valData.status === 'active');
+    if (!isValid) {
+      return jsonResponse(
+        { ok: false, error: 'A valid paid license key is required to download the guide.' },
+        401
+      );
+    }
+
+    const pdfBytes = decodeBase64ToBytes(REDAKT_GUIDE_PDF_BASE64);
+    return new Response(pdfBytes, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="Redakt-Quick-Start-Guide.pdf"',
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch {
+    return jsonResponse(
+      { ok: false, error: 'Could not verify license to download guide. Please try again.' },
+      502
+    );
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -481,6 +558,9 @@ export default {
     }
     if (url.pathname === '/api/create-checkout') {
       return handleCreateCheckout(request, env);
+    }
+    if (url.pathname === '/api/guide') {
+      return handleDownloadGuide(request, env);
     }
     return new Response('Not found', { status: 404 });
   },
